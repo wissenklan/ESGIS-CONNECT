@@ -1,7 +1,7 @@
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
 
 // ⚠️ COLLE TON URL FIREBASE ICI (sans slash à la fin)
-const DB_URL = "https://esgis-chat-default-rtdb.europe-west1.firebasedatabase.app"; // <--- MODIFIE ICI
+const DB_URL = "VOTRE_URL_FIREBASE_ICI";
 
 let user = JSON.parse(localStorage.getItem("esgis_user") || "null");
 let currentChannel = "general", lastHash = "", deferredPrompt = null;
@@ -35,7 +35,6 @@ function switchChannel(ch, btn) {
   document.querySelectorAll(".ch-btn").forEach(b => b.classList.remove("active"));
   btn.classList.add("active"); loadMessages();
 }
-
 async function loadMessages() {
   if (!DB_URL || DB_URL.includes("VOTRE_URL") || isRecording) return;
   try {
@@ -98,7 +97,6 @@ async function loadMessages() {
     box.scrollTop = box.scrollHeight;
   } catch (e) {}
 }
-
 async function sendMessage(audioData = null) {
   const inp = document.getElementById("msg-input"), text = inp.value.trim();
   if ((!text && !audioData) || !user) return;
