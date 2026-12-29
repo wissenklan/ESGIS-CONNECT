@@ -1,7 +1,7 @@
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
 
 // ⚠️ COLLE TON URL FIREBASE ICI (sans slash à la fin)
-const DB_URL = "https://esgis-connect-default-rtdb.europe-west1.firebasedatabase.app";
+const DB_URL = "https://esgis-chat-default-rtdb.europe-west1.firebasedatabase.app";
 
 let user = JSON.parse(localStorage.getItem("esgis_user") || "null");
 let currentChannel = "general", lastHash = "", deferredPrompt;
@@ -63,7 +63,11 @@ async function loadMessages() {
       }
 
       if (m.audio) {
-        const aud = document.createElement("audio"); aud.controls = true; aud.src = m.audio;
+        const aud = document.createElement("audio");
+        aud.controls = true;
+        aud.preload = "metadata";
+        aud.setAttribute("playsinline", "");
+        aud.src = m.audio;
         bub.appendChild(aud);
       } else {
         const txt = document.createElement("div");
@@ -128,11 +132,19 @@ async function toggleVoice() {
   if (!isRecording) {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      mediaRecorder = new MediaRecorder(stream);
+      let mimeType = "";
+      if (typeof MediaRecorder.isTypeSupported === "function") {
+        if (MediaRecorder.isTypeSupported("audio/mp4")) mimeType = "audio/mp4";
+        else if (MediaRecorder.isTypeSupported("audio/webm;codecs=opus")) mimeType = "audio/webm;codecs=opus";
+        else if (MediaRecorder.isTypeSupported("audio/webm")) mimeType = "audio/webm";
+      }
+
+      mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
       audioChunks = [];
-      mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+      mediaRecorder.ondataavailable = e => { if (e.data && e.data.size > 0) audioChunks.push(e.data); };
       mediaRecorder.onstop = () => {
-        const blob = new Blob(audioChunks, { type: "audio/webm" });
+        const finalType = mediaRecorder.mimeType || mimeType || "audio/mp4";
+        const blob = new Blob(audioChunks, { type: finalType });
         const reader = new FileReader();
         reader.onloadend = () => sendMessage(reader.result);
         reader.readAsDataURL(blob);
@@ -143,7 +155,7 @@ async function toggleVoice() {
       btn.classList.add("recording");
       btn.textContent = "⏹️";
     } catch (e) {
-      alert("Autorise l'accès au micro dans ton navigateur pour envoyer un vocal !");
+      alert("Micro bloqué : autorise l'accès au micro dans les réglages de ton navigateur.");
     }
   } else {
     mediaRecorder.stop();
