@@ -5,7 +5,7 @@ const DB_URL = "https://esgis-chat-default-rtdb.europe-west1.firebasedatabase.ap
 
 let user = JSON.parse(localStorage.getItem("esgis_user") || "null");
 let currentChannel = "general", lastHash = "", deferredPrompt;
-let mediaRecorder = null, audioChunks = [], isRecording = false;
+let isRecording = false, audioCtx = null, mediaStream = null, processor = null, pcmChunks = [];
 
 function getAvatarColor(n) {
   const c = new Array("#ef4444", "#f97316", "#10b981", "#06b6d4", "#8b5cf6", "#ec4899");
@@ -65,9 +65,16 @@ async function loadMessages() {
       if (m.audio) {
         const aud = document.createElement("audio");
         aud.controls = true;
-        aud.preload = "metadata";
         aud.setAttribute("playsinline", "");
-        aud.src = m.audio;
+        try {
+          const parts = m.audio.split(",");
+          const mime = parts[0].match(/:(.*?);/)[1] || "audio/wav";
+          const bstr = atob(parts[1]);
+          let n = bstr.length;
+          const u8arr = new Uint8Array(n);
+          while (n--) u8arr[n] = bstr.charCodeAt(n);
+          aud.src = URL.createObjectURL(new Blob([u8arr], { type: mime }));
+        } catch (e) { aud.src = m.audio; }
         bub.appendChild(aud);
       } else {
         const txt = document.createElement("div");
@@ -127,41 +134,72 @@ async function deleteMessage(id) {
   lastHash = ""; loadMessages();
 }
 
+// Encodeur WAV universel (compatible iPhone Safari + Android Chrome + PC)
+function encodeWAV(chunks, sampleRate) {
+  let len = chunks.reduce((acc, c) => acc + c.length, 0);
+  const ratio = Math.max(1, Math.floor(sampleRate / 16000)); // Compression 16kHz légère
+  const newLen = Math.floor(len / ratio);
+  const buffer = new ArrayBuffer(44 + newLen * 2);
+  const view = new DataView(buffer);
+  const writeStr = (o, s) => { for (let i = 0; i < s.length; i++) view.setUint8(o + i, s.charCodeAt(i)); };
+
+  writeStr(0, "RIFF"); view.setUint32(4, 36 + newLen * 2, true); writeStr(8, "WAVE");
+  writeStr(12, "fmt "); view.setUint32(16, 16, true); view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true); view.setUint32(24, Math.floor(sampleRate / ratio), true);
+  view.setUint32(28, Math.floor(sampleRate / ratio) * 2, true); view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true); writeStr(36, "data"); view.setUint32(40, newLen * 2, true);
+
+  let offset = 44, pos = 0, count = 0;
+  for (let c of chunks) {
+    for (let i = 0; i < c.length; i++) {
+      if (count % ratio === 0 && offset < buffer.byteLength) {
+        let s = Math.max(-1, Math.min(1, c[i]));
+        view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+        offset += 2;
+      }
+      count++;
+    }
+  }
+  return new Blob([view], { type: "audio/wav" });
+}
+
 async function toggleVoice() {
   const btn = document.getElementById("mic-btn");
   if (!isRecording) {
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      let mimeType = "";
-      if (typeof MediaRecorder.isTypeSupported === "function") {
-        if (MediaRecorder.isTypeSupported("audio/mp4")) mimeType = "audio/mp4";
-        else if (MediaRecorder.isTypeSupported("audio/webm;codecs=opus")) mimeType = "audio/webm;codecs=opus";
-        else if (MediaRecorder.isTypeSupported("audio/webm")) mimeType = "audio/webm";
-      }
+      mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AudioContext();
+      if (audioCtx.state === "suspended") await audioCtx.resume();
 
-      mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
-      audioChunks = [];
-      mediaRecorder.ondataavailable = e => { if (e.data && e.data.size > 0) audioChunks.push(e.data); };
-      mediaRecorder.onstop = () => {
-        const finalType = mediaRecorder.mimeType || mimeType || "audio/mp4";
-        const blob = new Blob(audioChunks, { type: finalType });
-        const reader = new FileReader();
-        reader.onloadend = () => sendMessage(reader.result);
-        reader.readAsDataURL(blob);
-        stream.getTracks().forEach(t => t.stop());
+      const source = audioCtx.createMediaStreamSource(mediaStream);
+      processor = audioCtx.createScriptProcessor(4096, 1, 1);
+      pcmChunks = [];
+
+      processor.onaudioprocess = e => {
+        if (isRecording) pcmChunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
       };
-      mediaRecorder.start();
+
+      source.connect(processor);
+      processor.connect(audioCtx.destination);
       isRecording = true;
       btn.classList.add("recording");
       btn.textContent = "⏹️";
     } catch (e) {
-      alert("Micro bloqué : autorise l'accès au micro dans les réglages de ton navigateur.");
+      alert("Impossible d'accéder au micro. Vérifie les autorisations de ton navigateur.");
     }
   } else {
-    mediaRecorder.stop();
     isRecording = false;
     btn.classList.remove("recording");
     btn.textContent = "🎤";
+    processor.disconnect();
+    mediaStream.getTracks().forEach(t => t.stop());
+
+    const wavBlob = encodeWAV(pcmChunks, audioCtx.sampleRate);
+    audioCtx.close();
+    const reader = new FileReader();
+    reader.onloadend = () => sendMessage(reader.result);
+    reader.readAsDataURL(wavBlob);
   }
 }
 
