@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0b1120">
+  <title>ESGIS Connect</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <div id="login-screen">
+    <div class="logo"><div class="logo-badge">🎓</div><h1>ESGIS Connect</h1><p>La communauté étudiante en temps réel</p></div>
+    <label>Prénom ou Pseudo</label><input id="pseudo" type="text" placeholder="Ex: Kofi_Dev" maxlength="20">
+    <label>Filière & Niveau</label>
+    <select id="filiere">
+      <option value="L1 Info">L1 Informatique / IR</option>
+      <option value="L1 Cyber">L1 Cybersécurité</option>
+      <option value="L2/L3 GL">L2 / L3 Génie Logiciel</option>
+      <option value="L2/L3 Réseaux">L2 / L3 Réseaux & Télécoms</option>
+      <option value="Gestion/Fin">Gestion / Finance / Marketing</option>
+    </select>
+    <label>Campus</label>
+    <select id="campus">
+      <option value="Adidogomé">Campus Adidogomé</option>
+      <option value="Kodjoviakopé">Campus Kodjoviakopé</option>
+      <option value="Avédji">Campus Avédji</option>
+    </select>
+    <button class="btn-primary" onclick="joinChat()">Entrer sur le campus 🚀</button>
+  </div>
+
+  <header>
+    <div class="brand"><div class="brand-dot"></div><h2>ESGIS Connect</h2></div>
+    <div class="header-actions">
+      <button id="install-btn" class="btn-install" onclick="installApp()">📲 Installer</button>
+      <div class="user-pill" id="user-badge" onclick="logout()">Profil</div>
+    </div>
+  </header>
+
+  <div class="channels">
+    <button class="ch-btn active" onclick="switchChannel('general', this)">💬 Général</button>
+    <button class="ch-btn" onclick="switchChannel('cours', this)">📚 Cours & TP</button>
+    <button class="ch-btn" onclick="switchChannel('clubs', this)">🚀 Clubs & Évents</button>
+  </div>
+
+  <div id="messages"></div>
+
+  <div class="input-bar">
+    <button id="mic-btn" class="mic-btn" onclick="toggleVoice()" title="Message vocal">🎤</button>
+    <input id="msg-input" type="text" placeholder="Écrire un message..." onkeypress="if(event.key==='Enter') sendMessage()">
+    <button class="send-btn" onclick="sendMessage()">➤</button>
+  </div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
