@@ -1,11 +1,11 @@
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
 
 // ⚠️ COLLE TON URL FIREBASE ICI (sans slash à la fin)
-const DB_URL = "https://esgis-connect-default-rtdb.europe-west1.firebasedatabase.app";
+const DB_URL = "https://esgis-chat-default-rtdb.europe-west1.firebasedatabase.app"; // <--- MODIFIE ICI
 
 let user = JSON.parse(localStorage.getItem("esgis_user") || "null");
-let currentChannel = "general", lastHash = "", deferredPrompt;
-let mediaRecorder = null, audioChunks = [], isRecording = false;
+let currentChannel = "general", lastHash = "", deferredPrompt = null;
+let mediaRecorder = null, audioChunks = new Array(), isRecording = false;
 
 function getAvatarColor(n) {
   const c = new Array("#ef4444", "#f97316", "#10b981", "#06b6d4", "#8b5cf6", "#ec4899");
@@ -37,9 +37,10 @@ function switchChannel(ch, btn) {
 }
 
 async function loadMessages() {
-  if (DB_URL.includes("VOTRE_URL") || isRecording) return;
+  if (!DB_URL || DB_URL.includes("VOTRE_URL") || isRecording) return;
   try {
-    const res = await fetch(`${DB_URL}/channels/${currentChannel}.json`);
+    const cleanUrl = DB_URL.replace(/\/$/, "");
+    const res = await fetch(`${cleanUrl}/channels/${currentChannel}.json`);
     const data = await res.json();
     const entries = data ? Object.entries(data) : new Array();
     const h = JSON.stringify(entries); if (h === lastHash) return; lastHash = h;
@@ -64,17 +65,14 @@ async function loadMessages() {
 
       if (m.audio) {
         const aud = document.createElement("audio");
-        aud.controls = true;
-        aud.preload = "metadata";
-        aud.setAttribute("playsinline", "");
+        aud.controls = true; aud.preload = "metadata"; aud.setAttribute("playsinline", "");
         try {
           const parts = m.audio.split(",");
           const mime = parts[0].match(/:(.*?);/)[1] || "audio/mp4";
-          const bstr = atob(parts[1]);
-          let n = bstr.length;
+          const bstr = atob(parts[1]); let n = bstr.length;
           const u8arr = new Uint8Array(n);
           while (n--) u8arr[n] = bstr.charCodeAt(n);
-          aud.src = URL.createObjectURL(new Blob([u8arr], { type: mime }));
+          aud.src = URL.createObjectURL(new Blob(new Array(u8arr), { type: mime }));
         } catch (e) { aud.src = m.audio; }
         bub.appendChild(aud);
       } else {
@@ -89,15 +87,12 @@ async function loadMessages() {
         const act = document.createElement("div"); act.className = "msg-actions";
         if (!m.audio) {
           const ed = document.createElement("span"); ed.textContent = "✏️ Modifier";
-          ed.onclick = () => editMessage(id, m.text);
-          act.appendChild(ed);
+          ed.onclick = () => editMessage(id, m.text); act.appendChild(ed);
         }
         const del = document.createElement("span"); del.textContent = "🗑️ Suppr";
-        del.onclick = () => deleteMessage(id);
-        act.appendChild(del);
+        del.onclick = () => deleteMessage(id); act.appendChild(del);
         bub.appendChild(act);
       }
-
       row.appendChild(bub); box.appendChild(row);
     });
     box.scrollTop = box.scrollHeight;
@@ -107,31 +102,36 @@ async function loadMessages() {
 async function sendMessage(audioData = null) {
   const inp = document.getElementById("msg-input"), text = inp.value.trim();
   if ((!text && !audioData) || !user) return;
-  if (DB_URL.includes("VOTRE_URL")) return alert("Colle ton URL Firebase dans app.js !");
+  if (!DB_URL || DB_URL.includes("VOTRE_URL")) return alert("❌ Colle ton URL Firebase dans app.js !");
 
   const d = new Date(), time = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
-  const payload = { author: user.pseudo, info: `${user.filiere} • ${user.campus}`, time };
+  const payload = { author: user.pseudo, info: `${user.filiere} • ${user.campus}`, time: time };
   if (audioData) payload.audio = audioData; else { payload.text = text; inp.value = ""; }
 
-  await fetch(`${DB_URL}/channels/${currentChannel}.json`, {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
-  });
-  lastHash = ""; loadMessages();
+  try {
+    const cleanUrl = DB_URL.replace(/\/$/, "");
+    const res = await fetch(`${cleanUrl}/channels/${currentChannel}.json`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
+    });
+    if (!res.ok) return alert("❌ Erreur Firebase (" + res.status + ")");
+    lastHash = ""; loadMessages();
+  } catch (e) { alert("❌ Erreur réseau : " + e.message); }
 }
 
 async function editMessage(id, oldText) {
   const newText = prompt("Modifier ton message :", oldText);
   if (!newText || newText.trim() === "" || newText.trim() === oldText) return;
-  await fetch(`${DB_URL}/channels/${currentChannel}/${id}.json`, {
-    method: "PATCH", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text: newText.trim(), edited: true })
+  const cleanUrl = DB_URL.replace(/\/$/, "");
+  await fetch(`${cleanUrl}/channels/${currentChannel}/${id}.json`, {
+    method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: newText.trim(), edited: true })
   });
   lastHash = ""; loadMessages();
 }
 
 async function deleteMessage(id) {
-  if (!confirm("Supprimer ce message pour tout le monde ?")) return;
-  await fetch(`${DB_URL}/channels/${currentChannel}/${id}.json`, { method: "DELETE" });
+  if (!confirm("Supprimer ce message ?")) return;
+  const cleanUrl = DB_URL.replace(/\/$/, "");
+  await fetch(`${cleanUrl}/channels/${currentChannel}/${id}.json`, { method: "DELETE" });
   lastHash = ""; loadMessages();
 }
 
@@ -140,50 +140,28 @@ async function toggleVoice() {
   if (!isRecording) {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-
       let mimeType = "";
-      const types = new Array("audio/mp4", "audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus");
+      const types = new Array("audio/mp4", "audio/webm;codecs=opus", "audio/webm");
       if (typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported) {
-        for (const t of types) {
-          if (MediaRecorder.isTypeSupported(t)) {
-            mimeType = t;
-            break;
-          }
-        }
+        for (const t of types) { if (MediaRecorder.isTypeSupported(t)) { mimeType = t; break; } }
       }
-
-      mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
-      audioChunks = [];
-
-      mediaRecorder.ondataavailable = e => {
-        if (e.data && e.data.size > 0) audioChunks.push(e.data);
-      };
-
+      mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType: mimeType }) : new MediaRecorder(stream);
+      audioChunks = new Array();
+      mediaRecorder.ondataavailable = e => { if (e.data && e.data.size > 0) audioChunks.push(e.data); };
       mediaRecorder.onstop = () => {
-        const rawType = mediaRecorder.mimeType || mimeType || "audio/mp4";
-        const cleanType = rawType.split(";")[0];
-
+        const cleanType = (mediaRecorder.mimeType || mimeType || "audio/mp4").split(";")[0];
         const blob = new Blob(audioChunks, { type: cleanType });
         const reader = new FileReader();
         reader.onloadend = () => sendMessage(reader.result);
         reader.readAsDataURL(blob);
         stream.getTracks().forEach(t => t.stop());
       };
-
       mediaRecorder.start(1000);
-      isRecording = true;
-      btn.classList.add("recording");
-      btn.textContent = "⏹️";
-    } catch (e) {
-      alert("Erreur micro : " + e.message);
-    }
+      isRecording = true; btn.classList.add("recording"); btn.textContent = "⏹️";
+    } catch (e) { alert("Erreur micro : " + e.message); }
   } else {
-    if (mediaRecorder && mediaRecorder.state !== "inactive") {
-      mediaRecorder.stop();
-    }
-    isRecording = false;
-    btn.classList.remove("recording");
-    btn.textContent = "🎤";
+    if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop();
+    isRecording = false; btn.classList.remove("recording"); btn.textContent = "🎤";
   }
 }
 
