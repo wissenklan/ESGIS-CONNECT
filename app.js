@@ -1,7 +1,7 @@
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
 
 // ⚠️ COLLE TON URL FIREBASE ICI (sans slash à la fin)
-const DB_URL = "VOTRE_URL_FIREBASE_ICI";
+const DB_URL = "https://esgis-connect-default-rtdb.europe-west1.firebasedatabase.app";
 
 let user = JSON.parse(localStorage.getItem("esgis_user") || "null");
 let currentChannel = "general", lastHash = "", deferredPrompt = null;
