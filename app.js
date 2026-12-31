@@ -1,4 +1,8 @@
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js");
+  });
+}
 
 // ⚠️ COLLE TON URL FIREBASE ICI (sans slash à la fin)
 const DB_URL = "https://esgis-connect-default-rtdb.europe-west1.firebasedatabase.app";
@@ -659,7 +663,7 @@ async function openUserProfile(targetPseudo) {
       const res = await fetch(`${clean}/users/${targetPseudo}.json`);
       const u = await res.json();
       if (u) {
-        const infos = [`🎓 ${u.filiere} (${u.campus})`];
+        const infos = [`🎓 ${u.filiere || "Étudiant"} • ${u.campus || "ESGIS"}`];
         if (u.email) infos.push(`📧 ${u.email}`);
         if (u.phone) infos.push(`📱 ${u.phone}`);
         document.getElementById("pm-sub").innerHTML = infos.join("<br>");
@@ -685,17 +689,33 @@ async function switchProfTab(tab) {
     }
     content.innerHTML = logs.map(l => `<div class="call-log-item"><span>${l.type}</span><span style="color:var(--mut); font-size:11px;">${l.date}</span></div>`).join("");
   } else {
+    content.innerHTML = `<p style="text-align:center; color:var(--mut); padding:20px; font-size:13px;">Chargement des médias...</p>`;
+    const clean = DB_URL.replace(/\/$/, "");
     const pair = new Array(user.pseudo, viewedProfilePseudo).sort().join("_");
-    const keysToCheck = ["esgis_cache_dm_" + pair, "esgis_cache_general", "esgis_cache_cours", "esgis_cache_clubs"];
+    const channelsToFetch = ["dm_" + pair, "general", "cours", "clubs"];
     let medias = [];
-    keysToCheck.forEach(k => {
-      const raw = localStorage.getItem(k);
-      if (raw) JSON.parse(raw).forEach(([, m]) => { if ((m.author === viewedProfilePseudo || k.includes("dm_")) && (m.image || m.audio)) medias.push(m); });
-    });
+
+    if (navigator.onLine && !DB_URL.includes("VOTRE_URL")) {
+      for (const ch of channelsToFetch) {
+        try {
+          const r = await fetch(`${clean}/channels/${ch}.json`);
+          const d = await r.json();
+          if (d) {
+            Object.values(d).forEach(m => {
+              if ((m.author === viewedProfilePseudo || ch.startsWith("dm_")) && (m.image || m.audio)) {
+                medias.push(m);
+              }
+            });
+          }
+        } catch (e) {}
+      }
+    }
+
     if (!medias.length) {
       content.innerHTML = `<p style="text-align:center; color:var(--mut); padding:24px; font-size:13px;">Aucun média partagé avec ${viewedProfilePseudo}.</p>`;
       return;
     }
+
     let html = `<div class="media-grid">`;
     medias.forEach(m => { if (m.image) html += `<img src="${m.image}" onclick="window.open('${m.image}')">`; });
     html += `</div>`;
