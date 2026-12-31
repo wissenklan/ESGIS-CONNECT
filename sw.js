@@ -1,12 +1,11 @@
-const CACHE = "klan-connect-v2";
+const CACHE = "klan-connect-v5";
 const ASSETS = [
   "./",
   "./index.html",
   "./style.css",
   "./app.js",
   "./manifest.json",
-  "./icon.png",
-  "./bg-mobile.png"
+  "./icon.png"
 ];
 
 self.addEventListener("install", e => {
