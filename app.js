@@ -87,18 +87,21 @@ async function joinChat() {
     avatar: tempAvatar
   };
   localStorage.setItem("esgis_user", JSON.stringify(user));
-  await registerDirectory();
   init();
+  registerDirectory();
 }
 
 async function registerDirectory() {
   if (!user || !navigator.onLine || DB_URL.includes("VOTRE_URL")) return;
-  const clean = DB_URL.replace(/\/$/, "");
-  await fetch(`${clean}/users/${user.pseudo}.json`, {
-    method: "PUT", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ pseudo: user.pseudo, email: user.email, phone: user.phone, filiere: user.filiere, campus: user.campus, avatar: user.avatar || "" })
-  });
+  try {
+    const clean = DB_URL.replace(/\/$/, "");
+    await fetch(`${clean}/users/${user.pseudo}.json`, {
+      method: "PUT", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pseudo: user.pseudo, email: user.email, phone: user.phone, filiere: user.filiere, campus: user.campus, avatar: user.avatar || "" })
+    });
+  } catch (e) {}
 }
+
 
 function logout() { if (confirm("Changer de profil ou de photo ?")) { localStorage.removeItem("esgis_user"); location.reload(); } }
 function enableNotifs() {
@@ -700,3 +703,4 @@ function openBgModal() {
 function applyTheme() {
   const box = document.getElementById("messages");
   if (!box) return;
+}
