@@ -185,7 +185,7 @@ function openInboxList() {
 }
 
 async function loadMessages() {
-  if (DB_URL.includes("VOTRE_URL") || isRecording) return;
+ if (!DB_URL || DB_URL.includes("VOTRE_URL") || isRecording || currentChannel === "contacts_view") return;
   try {
     const clean = DB_URL.replace(/\/$/, "");
     const res = await fetch(`${clean}/channels/${currentChannel}.json`);
