@@ -3,7 +3,7 @@ if ("serviceWorker" in navigator) {
 }
 
 // ⚠️ COLLE TON URL FIREBASE ICI (sans slash à la fin)
-const DB_URL = "https://firebasedatabase.app";
+const DB_URL = "https://esgis-connect-default-rtdb.europe-west1.firebasedatabase.app";
 
 let user = JSON.parse(localStorage.getItem("esgis_user") || "null");
 let tempAvatar = "", currentChannel = "general", lastHash = "", lastMsgCount = 0;
