@@ -1,5 +1,13 @@
-const CACHE = "esgis-chat-v18";
-const ASSETS = ["./", "./index.html", "./style.css", "./app.js", "./manifest.json"];
+const CACHE = "klan-connect-v2";
+const ASSETS = [
+  "./",
+  "./index.html",
+  "./style.css",
+  "./app.js",
+  "./manifest.json",
+  "./icon.png",
+  "./bg-mobile.png"
+];
 
 self.addEventListener("install", e => {
   self.skipWaiting();

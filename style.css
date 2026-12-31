@@ -66,14 +66,69 @@ audio { height:32px; max-width:210px; margin-top:4px; }
 #story-viewer img { max-width:100%; max-height:75vh; object-fit:contain; margin:auto; border-radius:12px; }
 .story-header { display:flex; justify-content:space-between; align-items:center; background:rgba(0,0,0,0.6); padding:10px; border-radius:12px; }
 /* Thèmes d'arrière-plan High-Tech */
+/* Arrière-plan KLAN dynamique avec faisceau néon rouge */
+#login-screen,
 .bg-cyber {
-  background-color: #090d16;
-  background-image:
-    radial-gradient(circle at 50% 0%, rgba(37, 99, 235, 0.25), transparent 65%),
-    linear-gradient(rgba(56, 189, 248, 0.06) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(56, 189, 248, 0.06) 1px, transparent 1px);
-  background-size: 100% 100%, 26px 26px, 26px 26px;
+  background: linear-gradient(rgba(10, 4, 4, 0.65), rgba(10, 4, 4, 0.82)), url("bg-mobile.png") center/cover no-repeat !important;
+  position: relative;
+  overflow: hidden;
 }
+
+/* Faisceau laser rouge qui traverse les lettres KLAN de gauche à droite */
+#login-screen::before,
+.bg-cyber::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(
+    110deg,
+    transparent 20%,
+    rgba(255, 20, 40, 0.35) 45%,
+    rgba(255, 60, 80, 0.85) 50%,
+    rgba(255, 20, 40, 0.35) 55%,
+    transparent 80%
+  );
+  mix-blend-mode: color-dodge;
+  pointer-events: none;
+  animation: klanRedSweep 3.5s ease-in-out infinite;
+  z-index: 1;
+}
+
+/* Halo rouge pulsant au niveau du texte KLAN */
+#login-screen::after,
+.bg-cyber::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 50%, rgba(239, 35, 60, 0.25), transparent 55%);
+  mix-blend-mode: screen;
+  pointer-events: none;
+  animation: klanPulse 3.5s ease-in-out infinite;
+  z-index: 1;
+}
+
+/* Garde le formulaire et les bulles de messages bien au-dessus de la lumière */
+#login-screen > *,
+.bg-cyber > * {
+  position: relative;
+  z-index: 2;
+}
+
+@keyframes klanRedSweep {
+  0% { left: -80%; opacity: 0; }
+  20% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { left: 130%; opacity: 0; }
+}
+
+@keyframes klanPulse {
+  0%, 100% { opacity: 0.2; transform: scale(0.95); }
+  50% { opacity: 0.9; transform: scale(1.05); }
+}
+
 
 .bg-matrix {
   background-color: #04120c;

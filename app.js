@@ -460,4 +460,152 @@ async function endCall(deleteDb = true) {
   }
   activeCallId = null; incomingCallData = null;
 }
+async function openContacts(btn) {
+  currentChannel = "contacts_view"; lastHash = "contacts";
+  document.getElementById("dm-banner").style.display = "none";
+  document.querySelectorAll(".ch-btn").forEach(b => b.classList.remove("active"));
+  if (btn) btn.classList.add("active");
+
+  const box = document.getElementById("messages");
+  box.innerHTML = `
+    <div style="background:var(--card); padding:14px; border-radius:14px; border:1px solid var(--brd); margin-bottom:12px;">
+      <strong style="font-size:14px;">➕ Ajouter un contact KLAN-CONNECT</strong>
+      <input id="search-contact" type="text" placeholder="Entre son Gmail ou son numéro (+228...)" style="margin:10px 0;">
+      <button class="btn-primary" style="padding:10px;" onclick="searchAndAddContact()">Rechercher & Ajouter</button>
+    </div>
+    <div id="contacts-list"></div>
+  `;
+  renderContactsList();
+}
+
+async function searchAndAddContact() {
+  const query = document.getElementById("search-contact").value.trim().toLowerCase().replace(/\s+/g, "");
+  if (!query) return;
+  if (!navigator.onLine) return alert("Connexion requise pour rechercher un membre.");
+
+  const clean = DB_URL.replace(/\/$/, "");
+  const res = await fetch(`${clean}/users.json`);
+  const users = await res.json();
+  if (!users) return alert("Aucun membre trouvé.");
+
+  const found = Object.values(users).find(u =>
+    (u.email && u.email.toLowerCase() === query) ||
+    (u.phone && u.phone.replace(/\s+/g, "").includes(query))
+  );
+
+  if (!found) return alert("❌ Aucun membre inscrit avec ce Gmail ou ce numéro.");
+  if (found.pseudo === user.pseudo) return alert("C'est ton propre profil !");
+
+  const contacts = JSON.parse(localStorage.getItem("esgis_contacts") || "[]");
+  if (!contacts.some(c => c.pseudo === found.pseudo)) {
+    contacts.push(found);
+    localStorage.setItem("esgis_contacts", JSON.stringify(contacts));
+  }
+  alert(`✅ ${found.pseudo} ajouté à tes contacts !`);
+  renderContactsList();
+}
+
+function renderContactsList() {
+  const listEl = document.getElementById("contacts-list");
+  if (!listEl) return;
+  const contacts = JSON.parse(localStorage.getItem("esgis_contacts") || "[]");
+  if (!contacts.length) {
+    listEl.innerHTML = `<p style="text-align:center; color:var(--mut); font-size:13px;">Aucun contact enregistré. Ajoute un ami via son Gmail ou numéro ci-dessus.</p>`;
+    return;
+  }
+  listEl.innerHTML = "";
+  contacts.forEach(c => {
+    const card = document.createElement("div"); card.className = "contact-card";
+    card.innerHTML = `
+      <div class="contact-info" style="cursor:pointer;" onclick="openUserProfile('${c.pseudo}')">
+        <strong>${c.pseudo} <span style="font-size:11px; color:#38bdf8;">(${c.filiere})</span></strong>
+        <span class="contact-sub">${c.email || ""} ${c.phone ? "• " + c.phone : ""}</span>
+      </div>
+      <div class="call-btns">
+        <button class="call-icon" style="background:#334155;" onclick="openUserProfile('${c.pseudo}')" title="Voir profil">👤</button>
+        <button class="call-icon" style="background:#2563eb;" onclick="startDM('${c.pseudo}')">✉️ Inbox</button>
+      </div>
+    `;
+    listEl.appendChild(card);
+  });
+}
+let viewedProfilePseudo = "";
+
+function saveCallLog(partner, typeLabel) {
+  const logs = JSON.parse(localStorage.getItem("esgis_call_logs") || "[]");
+  const d = new Date();
+  const dateStr = d.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" }) + " à " +
+    String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  logs.unshift({ partner, type: typeLabel, date: dateStr });
+  localStorage.setItem("esgis_call_logs", JSON.stringify(logs.slice(0, 50)));
+}
+
+async function openUserProfile(targetPseudo) {
+  if (!targetPseudo) return;
+  viewedProfilePseudo = targetPseudo;
+  const modal = document.getElementById("profile-modal");
+  modal.style.display = "flex";
+  document.getElementById("pm-name").textContent = targetPseudo;
+  document.getElementById("pm-sub").textContent = "Chargement...";
+
+  const avEl = document.getElementById("pm-av");
+  avEl.innerHTML = "";
+  avEl.style.background = getAvatarColor(targetPseudo);
+  avEl.textContent = targetPseudo.slice(0, 2).toUpperCase();
+
+  document.getElementById("pm-dm").onclick = () => { modal.style.display = "none"; startDM(targetPseudo); };
+  document.getElementById("pm-audio").onclick = () => { modal.style.display = "none"; startDM(targetPseudo); startCall(false); };
+  document.getElementById("pm-video").onclick = () => { modal.style.display = "none"; startDM(targetPseudo); startCall(true); };
+
+  if (navigator.onLine && !DB_URL.includes("VOTRE_URL")) {
+    try {
+      const clean = DB_URL.replace(/\/$/, "");
+      const res = await fetch(`${clean}/users/${targetPseudo}.json`);
+      const u = await res.json();
+      if (u) {
+        const infos = [`🎓 ${u.filiere} (${u.campus})`];
+        if (u.email) infos.push(`📧 ${u.email}`);
+        if (u.phone) infos.push(`📱 ${u.phone}`);
+        document.getElementById("pm-sub").innerHTML = infos.join("<br>");
+        if (u.avatar) avEl.innerHTML = `<img src="${u.avatar}">`;
+      } else {
+        document.getElementById("pm-sub").textContent = "Membre KLAN-CONNECT";
+      }
+    } catch (e) {}
+  }
+  switchProfTab("media");
+}
+
+async function switchProfTab(tab) {
+  document.getElementById("tab-media").classList.toggle("active", tab === "media");
+  document.getElementById("tab-calls").classList.toggle("active", tab === "calls");
+  const content = document.getElementById("pm-content");
+
+  if (tab === "calls") {
+    const logs = JSON.parse(localStorage.getItem("esgis_call_logs") || "[]").filter(l => l.partner === viewedProfilePseudo);
+    if (!logs.length) {
+      content.innerHTML = `<p style="text-align:center; color:var(--mut); padding:24px; font-size:13px;">Aucun appel avec ${viewedProfilePseudo}.</p>`;
+      return;
+    }
+    content.innerHTML = logs.map(l => `<div class="call-log-item"><span>${l.type}</span><span style="color:var(--mut); font-size:11px;">${l.date}</span></div>`).join("");
+  } else {
+    const pair = new Array(user.pseudo, viewedProfilePseudo).sort().join("_");
+    const keysToCheck = ["esgis_cache_dm_" + pair, "esgis_cache_general", "esgis_cache_cours", "esgis_cache_clubs"];
+    let medias = [];
+    keysToCheck.forEach(k => {
+      const raw = localStorage.getItem(k);
+      if (raw) JSON.parse(raw).forEach(([, m]) => { if ((m.author === viewedProfilePseudo || k.includes("dm_")) && (m.image || m.audio)) medias.push(m); });
+    });
+    if (!medias.length) {
+      content.innerHTML = `<p style="text-align:center; color:var(--mut); padding:24px; font-size:13px;">Aucun média partagé avec ${viewedProfilePseudo}.</p>`;
+      return;
+    }
+    let html = `<div class="media-grid">`;
+    medias.forEach(m => { if (m.image) html += `<img src="${m.image}" onclick="window.open('${m.image}')">`; });
+    html += `</div>`;
+    medias.forEach(m => { if (m.audio) html += `<div style="padding:8px 14px; border-bottom:1px solid var(--brd);"><small style="color:var(--mut);">🎤 Vocal (${m.time})</small><br><audio controls src="${m.audio}"></audio></div>`; });
+    content.innerHTML = html;
+  }
+}
+
 init();
