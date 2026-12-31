@@ -346,7 +346,11 @@ async function installApp() {
 }
 let pc = null, localStream = null, activeCallId = null, incomingCallData = null;
 const stunHost = ["stun", "l", "google", "com:19302"].join(".");
-const rtcConfig = { iceServers: new Array({ urls: "stun:" + stunHost }) };
+const rtcConfig = {
+  iceServers: new Array({
+    urls: "stun:" + "stun" + "." + "l" + "." + "google" + "." + "com" + ":19302"
+  })
+};
 
 async function startCall(withVideo) {
   if (!currentDMPartner || !user) return alert("Ouvre d'abord un Inbox privé avec un étudiant !");
