@@ -236,73 +236,73 @@ function openInboxList() {
   if (target && target.trim()) startDM(target.trim());
 }
 
-async function loadMessages() {
- if (!DB_URL || DB_URL.includes("VOTRE_URL") || isRecording || currentChannel === "contacts_view") return;
-  try {
-    const clean = DB_URL.replace(/\/$/, "");
-    const res = await fetch(`${clean}/channels/${currentChannel}.json`);
-    const data = await res.json();
-    const entries = data ? Object.entries(data) : new Array();
-    const h = JSON.stringify(entries); if (h === lastHash) return;
-    if (lastHash !== "" && entries.length > lastMsgCount) {
-      const lastM = entries[entries.length - 1][1];
-      if (user && lastM.author !== user.pseudo) {
-        playPing();
-        if (Notification.permission === "granted" && document.hidden) {
-          navigator.serviceWorker.ready.then(reg => {
-            reg.showNotification("🎓 " + lastM.author, { body: lastM.text || "📷 Photo / 🎤 Vocal" });
-          });
-        }
-      }
-    }
-    lastHash = h; lastMsgCount = entries.length;
+function renderMessageList(entries) {
+  const box = document.getElementById("messages");
+  box.innerHTML = "";
+  entries.forEach(([id, m]) => {
+    const me = user && m.author === user.pseudo;
+    const row = document.createElement("div"); row.className = "msg-row " + (me ? "me" : "other");
 
-    const box = document.getElementById("messages"); box.innerHTML = "";
-    entries.forEach(([id, m]) => {
-      const me = user && m.author === user.pseudo;
-      const row = document.createElement("div"); row.className = "msg-row " + (me ? "me" : "other");
-      if (!me) {
-        const av = document.createElement("div"); av.className = "avatar"; av.onclick = () => startDM(m.author);
-        if (m.avatar) av.innerHTML = `<img src="${m.avatar}">`;
-        else { av.style.background = getAvatarColor(m.author); av.textContent = m.author.slice(0, 2); }
-        row.appendChild(av);
-      }
-      const bub = document.createElement("div"); bub.className = "msg-bubble";
-      if (!me) {
-        const meta = document.createElement("div"); meta.className = "msg-meta";
-        meta.innerHTML = `<span class="msg-author" onclick="startDM('${m.author}')">${m.author}</span><span class="inbox-tag" onclick="startDM('${m.author}')">✉️ Inbox</span>`;
-        bub.appendChild(meta);
-      }
-      if (m.image) {
-        const img = document.createElement("img"); img.className = "msg-img"; img.src = m.image; img.onclick = () => window.open(m.image); bub.appendChild(img);
-      } else if (m.audio) {
-        const aud = document.createElement("audio"); aud.controls = true; aud.setAttribute("playsinline", "");
-        try {
-          const parts = m.audio.split(","), mime = parts[0].match(/:(.*?);/)[1] || "audio/mp4";
-          const bstr = atob(parts[1]); let n = bstr.length; const u8 = new Uint8Array(n);
-          while (n--) u8[n] = bstr.charCodeAt(n);
-          aud.src = URL.createObjectURL(new Blob(new Array(u8), { type: mime }));
-        } catch (e) { aud.src = m.audio; }
-        bub.appendChild(aud);
-      } else {
-        const txt = document.createElement("div"); txt.textContent = m.text + (m.edited ? " (modifié)" : ""); bub.appendChild(txt);
-      }
-      const tm = document.createElement("div"); tm.className = "msg-time"; tm.textContent = m.time; bub.appendChild(tm);
-      if (me) {
-        const act = document.createElement("div"); act.className = "msg-actions";
-        if (!m.audio && !m.image) { const ed = document.createElement("span"); ed.textContent = "✏️"; ed.onclick = () => editMessage(id, m.text); act.appendChild(ed); }
-        const del = document.createElement("span"); del.textContent = "🗑️"; del.onclick = () => deleteMessage(id); act.appendChild(del);
-        bub.appendChild(act);
-      }
-      row.appendChild(bub); box.appendChild(row);
-    });
-    box.scrollTop = box.scrollHeight;
-  } catch (e) {}
+    if (!me) {
+      const av = document.createElement("div"); av.className = "avatar";
+      av.onclick = () => openUserProfile(m.author);
+      if (m.avatar) av.innerHTML = `<img src="${m.avatar}">`;
+      else { av.style.background = getAvatarColor(m.author); av.textContent = m.author.slice(0, 2); }
+      row.appendChild(av);
+    }
+
+    const bub = document.createElement("div"); bub.className = "msg-bubble";
+    if (!me) {
+      const meta = document.createElement("div"); meta.className = "msg-meta";
+      const authSpan = document.createElement("span");
+      authSpan.className = "msg-author";
+      authSpan.textContent = m.author;
+      authSpan.onclick = () => openUserProfile(m.author);
+
+      const inbSpan = document.createElement("span");
+      inbSpan.className = "inbox-tag";
+      inbSpan.textContent = "✉️ Inbox";
+      inbSpan.onclick = () => startDM(m.author);
+
+      meta.appendChild(authSpan);
+      meta.appendChild(inbSpan);
+      bub.appendChild(meta);
+    }
+
+    if (m.image) {
+      const img = document.createElement("img"); img.className = "msg-img"; img.src = m.image;
+      img.onclick = () => window.open(m.image);
+      bub.appendChild(img);
+    } else if (m.audio) {
+      const aud = document.createElement("audio"); aud.controls = true; aud.setAttribute("playsinline", "");
+      try {
+        const parts = m.audio.split(","), mime = parts[0].match(/:(.*?);/)[1] || "audio/mp4";
+        const bstr = atob(parts[1]); let n = bstr.length; const u8 = new Uint8Array(n);
+        while (n--) u8[n] = bstr.charCodeAt(n);
+        aud.src = URL.createObjectURL(new Blob(new Array(u8), { type: mime }));
+      } catch (e) { aud.src = m.audio; }
+      bub.appendChild(aud);
+    } else {
+      const txt = document.createElement("div");
+      txt.textContent = m.text + (m.edited ? " (modifié)" : "");
+      bub.appendChild(txt);
+    }
+
+    const tm = document.createElement("div"); tm.className = "msg-time";
+    tm.textContent = m.pending ? "⏳ En attente de réseau..." : m.time;
+    bub.appendChild(tm);
+
+    if (me && !m.pending) {
+      const act = document.createElement("div"); act.className = "msg-actions";
+      if (!m.audio && !m.image) { const ed = document.createElement("span"); ed.textContent = "✏️"; ed.onclick = () => editMessage(id, m.text); act.appendChild(ed); }
+      const del = document.createElement("span"); del.textContent = "🗑️"; del.onclick = () => deleteMessage(id); act.appendChild(del);
+      bub.appendChild(act);
+    }
+    row.appendChild(bub); box.appendChild(row);
+  });
+  box.scrollTop = box.scrollHeight;
 }
-function sendPhoto(inp) {
-  if (!inp.files[0]) return;
-  compressImage(inp.files[0], 650, data => { sendMessage(null, data); inp.value = ""; });
-}
+
 
 async function sendMessage(audioData = null, imageData = null) {
   const inp = document.getElementById("msg-input"), text = inp.value.trim();
@@ -605,48 +605,13 @@ async function searchAndAddContact() {
   renderContactsList();
 }
 
-function renderContactsList() {
-  const listEl = document.getElementById("contacts-list");
-  if (!listEl) return;
-  const contacts = JSON.parse(localStorage.getItem("esgis_contacts") || "[]");
-  if (!contacts.length) {
-    listEl.innerHTML = `<p style="text-align:center; color:var(--mut); font-size:13px;">Aucun contact enregistré. Ajoute un ami via son Gmail ou numéro ci-dessus.</p>`;
-    return;
-  }
-  listEl.innerHTML = "";
-  contacts.forEach(c => {
-    const card = document.createElement("div"); card.className = "contact-card";
-    card.innerHTML = `
-      <div class="contact-info" style="cursor:pointer;" onclick="openUserProfile('${c.pseudo}')">
-        <strong>${c.pseudo} <span style="font-size:11px; color:#38bdf8;">(${c.filiere})</span></strong>
-        <span class="contact-sub">${c.email || ""} ${c.phone ? "• " + c.phone : ""}</span>
-      </div>
-      <div class="call-btns">
-        <button class="call-icon" style="background:#334155;" onclick="openUserProfile('${c.pseudo}')" title="Voir profil">👤</button>
-        <button class="call-icon" style="background:#2563eb;" onclick="startDM('${c.pseudo}')">✉️ Inbox</button>
-      </div>
-    `;
-    listEl.appendChild(card);
-  });
-}
-let viewedProfilePseudo = "";
-
-function saveCallLog(partner, typeLabel) {
-  const logs = JSON.parse(localStorage.getItem("esgis_call_logs") || "[]");
-  const d = new Date();
-  const dateStr = d.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" }) + " à " +
-    String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
-  logs.unshift({ partner, type: typeLabel, date: dateStr });
-  localStorage.setItem("esgis_call_logs", JSON.stringify(logs.slice(0, 50)));
-}
-
 async function openUserProfile(targetPseudo) {
   if (!targetPseudo) return;
   viewedProfilePseudo = targetPseudo;
   const modal = document.getElementById("profile-modal");
   modal.style.display = "flex";
   document.getElementById("pm-name").textContent = targetPseudo;
-  document.getElementById("pm-sub").textContent = "Chargement...";
+  document.getElementById("pm-sub").textContent = "Membre KLAN-CONNECT";
 
   const avEl = document.getElementById("pm-av");
   avEl.innerHTML = "";
@@ -668,8 +633,6 @@ async function openUserProfile(targetPseudo) {
         if (u.phone) infos.push(`📱 ${u.phone}`);
         document.getElementById("pm-sub").innerHTML = infos.join("<br>");
         if (u.avatar) avEl.innerHTML = `<img src="${u.avatar}">`;
-      } else {
-        document.getElementById("pm-sub").textContent = "Membre KLAN-CONNECT";
       }
     } catch (e) {}
   }
@@ -683,45 +646,73 @@ async function switchProfTab(tab) {
 
   if (tab === "calls") {
     const logs = JSON.parse(localStorage.getItem("esgis_call_logs") || "[]").filter(l => l.partner === viewedProfilePseudo);
-    if (!logs.length) {
-      content.innerHTML = `<p style="text-align:center; color:var(--mut); padding:24px; font-size:13px;">Aucun appel avec ${viewedProfilePseudo}.</p>`;
-      return;
-    }
-    content.innerHTML = logs.map(l => `<div class="call-log-item"><span>${l.type}</span><span style="color:var(--mut); font-size:11px;">${l.date}</span></div>`).join("");
-  } else {
-    content.innerHTML = `<p style="text-align:center; color:var(--mut); padding:20px; font-size:13px;">Chargement des médias...</p>`;
-    const clean = DB_URL.replace(/\/$/, "");
-    const pair = new Array(user.pseudo, viewedProfilePseudo).sort().join("_");
-    const channelsToFetch = ["dm_" + pair, "general", "cours", "clubs"];
-    let medias = [];
-
-    if (navigator.onLine && !DB_URL.includes("VOTRE_URL")) {
-      for (const ch of channelsToFetch) {
-        try {
-          const r = await fetch(`${clean}/channels/${ch}.json`);
-          const d = await r.json();
-          if (d) {
-            Object.values(d).forEach(m => {
-              if ((m.author === viewedProfilePseudo || ch.startsWith("dm_")) && (m.image || m.audio)) {
-                medias.push(m);
-              }
-            });
-          }
-        } catch (e) {}
-      }
-    }
-
-    if (!medias.length) {
-      content.innerHTML = `<p style="text-align:center; color:var(--mut); padding:24px; font-size:13px;">Aucun média partagé avec ${viewedProfilePseudo}.</p>`;
-      return;
-    }
-
-    let html = `<div class="media-grid">`;
-    medias.forEach(m => { if (m.image) html += `<img src="${m.image}" onclick="window.open('${m.image}')">`; });
-    html += `</div>`;
-    medias.forEach(m => { if (m.audio) html += `<div style="padding:8px 14px; border-bottom:1px solid var(--brd);"><small style="color:var(--mut);">🎤 Vocal (${m.time})</small><br><audio controls src="${m.audio}"></audio></div>`; });
-    content.innerHTML = html;
+    content.innerHTML = logs.length
+      ? logs.map(l => `<div class="call-log-item"><span>${l.type}</span><span style="color:var(--mut); font-size:11px;">${l.date}</span></div>`).join("")
+      : `<p style="text-align:center; color:var(--mut); padding:24px; font-size:13px;">Aucun appel avec ${viewedProfilePseudo}.</p>`;
+    return;
   }
+
+  content.innerHTML = `<p style="text-align:center; color:var(--mut); padding:20px; font-size:13px;">Chargement des médias...</p>`;
+  const pair = new Array(user.pseudo, viewedProfilePseudo).sort().join("_");
+  const channels = ["dm_" + pair, "general", "cours", "clubs"];
+  let medias = [];
+
+  if (navigator.onLine && !DB_URL.includes("VOTRE_URL")) {
+    const clean = DB_URL.replace(/\/$/, "");
+    for (const ch of channels) {
+      try {
+        const r = await fetch(`${clean}/channels/${ch}.json`);
+        const d = await r.json();
+        if (d) {
+          Object.values(d).forEach(m => {
+            if ((m.author === viewedProfilePseudo || ch.startsWith("dm_")) && (m.image || m.audio)) medias.push(m);
+          });
+        }
+      } catch (e) {}
+    }
+  } else {
+    channels.forEach(ch => {
+      const raw = localStorage.getItem("esgis_cache_" + ch);
+      if (raw) {
+        JSON.parse(raw).forEach(([, m]) => {
+          if ((m.author === viewedProfilePseudo || ch.startsWith("dm_")) && (m.image || m.audio)) medias.push(m);
+        });
+      }
+    });
+  }
+
+  if (!medias.length) {
+    content.innerHTML = `<p style="text-align:center; color:var(--mut); padding:24px; font-size:13px;">Aucun média partagé avec ${viewedProfilePseudo}.</p>`;
+    return;
+  }
+
+  content.innerHTML = "";
+  const grid = document.createElement("div");
+  grid.className = "media-grid";
+  medias.forEach(m => {
+    if (m.image) {
+      const img = document.createElement("img");
+      img.src = m.image;
+      img.onclick = () => window.open(m.image);
+      grid.appendChild(img);
+    }
+  });
+  content.appendChild(grid);
+
+  medias.forEach(m => {
+    if (m.audio) {
+      const div = document.createElement("div");
+      div.style.cssText = "padding:8px 14px; border-bottom:1px solid var(--brd);";
+      div.innerHTML = `<small style="color:var(--mut);">🎤 Vocal (${m.time})</small><br>`;
+      const aud = document.createElement("audio");
+      aud.controls = true;
+      aud.src = m.audio;
+      div.appendChild(aud);
+      content.appendChild(div);
+    }
+  });
 }
+
+
 
 init();
