@@ -780,5 +780,25 @@ async function installApp() {
   if (deferredPrompt) { deferredPrompt.prompt(); deferredPrompt = null; }
   else alert("📲 iPhone : Partager > Sur l'écran d'accueil\n📲 Android : Menu ⋮ > Installer l'application");
 }
-
+const joinBtn = document.getElementById("join-btn");
+if (joinBtn) {
+  joinBtn.addEventListener("click", () => {
+    const p = document.getElementById("pseudo").value.trim().replace(/[.#$\[\]]/g, "");
+    const email = document.getElementById("email").value.trim().toLowerCase();
+    const phone = document.getElementById("phone").value.trim().replace(/\s+/g, "");
+    if (!p || (!email && !phone)) return alert("Entre ton pseudo ainsi que ton Gmail ou ton numéro !");
+    user = {
+      pseudo: p,
+      email: email,
+      phone: phone,
+      filiere: document.getElementById("filiere").value,
+      campus: document.getElementById("campus").value,
+      avatar: tempAvatar || ""
+    };
+    localStorage.setItem("esgis_user", JSON.stringify(user));
+    document.getElementById("login-screen").style.display = "none";
+    init();
+    registerDirectory();
+  });
+}
 init();
