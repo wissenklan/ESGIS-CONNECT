@@ -45,6 +45,8 @@
       <div class="online-pill"><span class="dot"></span><span id="online-count">1 en ligne</span></div>
     </div>
     <div class="header-actions">
+            <button class="icon-pill" onclick="changeTheme()" id="theme-btn" title="Changer l'arrière-plan">🎨</button>
+                  <button class="icon-pill" onclick="toggleFullscreen()" id="fs-btn" title="Plein écran">⛶</button>
       <button class="icon-pill" onclick="enableNotifs()" id="notif-btn" title="Activer les notifications">🔔</button>
       <button class="icon-pill" onclick="installApp()">📲</button>
       <div class="icon-pill" id="user-badge" onclick="logout()">Profil</div>
@@ -68,11 +70,16 @@
     <button class="ch-btn" onclick="openInboxList(this)">✉️ Inbox</button>
   </div>
 
-  <!-- Bandeau discussion privée (Inbox) -->
+   <!-- Bandeau discussion privée (Inbox + Appels) -->
   <div id="dm-banner">
     <span id="dm-title">Discussion privée</span>
-    <span style="cursor:pointer; font-weight:bold;" onclick="switchChannel('general', document.querySelector('.ch-btn'))">✕ Quitter</span>
+    <div class="call-btns">
+      <button class="call-icon" onclick="startCall(false)" title="Appel Audio">📞</button>
+      <button class="call-icon" onclick="startCall(true)" title="Appel Vidéo">📹</button>
+      <span style="cursor:pointer; font-weight:bold; margin-left:6px;" onclick="switchChannel('general', document.querySelector('.ch-btn'))">✕</span>
+    </div>
   </div>
+
 
   <div id="messages"></div>
 
@@ -96,5 +103,20 @@
   </div>
 </div>
 <script src="app.js"></script>
+  <!-- Écran d'Appel Audio / Vidéo -->
+  <div id="call-screen">
+    <div style="text-align:center;">
+      <h3 id="call-partner" style="margin:0; font-size:20px;">Appel en cours...</h3>
+      <p id="call-status" style="margin:4px 0 0; color:#38bdf8; font-size:13px;">Connexion...</p>
+    </div>
+    <div class="video-grid">
+      <video id="remote-video" autoplay playsinline></video>
+      <video id="local-video" autoplay playsinline muted></video>
+    </div>
+    <div class="call-controls">
+      <button id="answer-btn" class="ans-btn" onclick="answerCall()" style="display:none;">📞</button>
+      <button class="end-btn" onclick="endCall()">📵</button>
+    </div>
+  </div>
 </body>
 </html>

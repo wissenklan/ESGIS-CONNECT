@@ -65,3 +65,59 @@ audio { height:32px; max-width:210px; margin-top:4px; }
 #story-viewer { position:absolute; inset:0; background:#000; z-index:40; display:none; flex-direction:column; justify-content:space-between; padding:20px; }
 #story-viewer img { max-width:100%; max-height:75vh; object-fit:contain; margin:auto; border-radius:12px; }
 .story-header { display:flex; justify-content:space-between; align-items:center; background:rgba(0,0,0,0.6); padding:10px; border-radius:12px; }
+/* Thèmes d'arrière-plan High-Tech */
+.bg-cyber {
+  background-color: #090d16;
+  background-image:
+    radial-gradient(circle at 50% 0%, rgba(37, 99, 235, 0.25), transparent 65%),
+    linear-gradient(rgba(56, 189, 248, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(56, 189, 248, 0.06) 1px, transparent 1px);
+  background-size: 100% 100%, 26px 26px, 26px 26px;
+}
+
+.bg-matrix {
+  background-color: #04120c;
+  background-image:
+    radial-gradient(circle at 50% 100%, rgba(16, 185, 129, 0.22), transparent 65%),
+    radial-gradient(rgba(52, 211, 153, 0.14) 1.5px, transparent 1.5px);
+  background-size: 100% 100%, 18px 18px;
+}
+
+.bg-nebula {
+  background-color: #0e071a;
+  background-image:
+    radial-gradient(circle at 20% 20%, rgba(168, 85, 247, 0.28), transparent 50%),
+    radial-gradient(circle at 80% 80%, rgba(236, 72, 153, 0.22), transparent 50%),
+    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 20px 20px;
+}
+
+.bg-circuit {
+  background-color: #08121e;
+  background-image:
+    radial-gradient(circle at 50% 50%, rgba(6, 182, 212, 0.18), transparent 70%),
+    repeating-linear-gradient(45deg, rgba(6, 182, 212, 0.05) 0px, rgba(6, 182, 212, 0.05) 1px, transparent 1px, transparent 16px),
+    repeating-linear-gradient(-45deg, rgba(6, 182, 212, 0.05) 0px, rgba(6, 182, 212, 0.05) 1px, transparent 1px, transparent 16px);
+}
+
+.bg-carbon {
+  background: radial-gradient(black 15%, transparent 16%) 0 0, radial-gradient(black 15%, transparent 16%) 8px 8px, radial-gradient(rgba(255,255,255,.06) 15%, transparent 20%) 0 1px, radial-gradient(rgba(255,255,255,.06) 15%, transparent 20%) 8px 9px;
+  background-color: #11151c;
+  background-size: 16px 16px;
+}
+/* Mode Plein Écran */
+.app.fullscreen-mode {
+  max-width: 100%;
+  border-left: none;
+  border-right: none;
+}
+/* Écran d'Appel Audio / Vidéo (WebRTC) */
+.call-btns { display: flex; gap: 8px; align-items: center; }
+.call-icon { background: #10b981; border: none; color: #fff; padding: 4px 10px; border-radius: 14px; font-size: 12px; font-weight: bold; cursor: pointer; }
+#call-screen { position: absolute; inset: 0; background: #050811; z-index: 50; display: none; flex-direction: column; justify-content: space-between; align-items: center; padding: 24px; }
+.video-grid { position: relative; width: 100%; flex: 1; display: flex; align-items: center; justify-content: center; margin: 16px 0; border-radius: 16px; overflow: hidden; background: #131c31; }
+#remote-video { width: 100%; height: 100%; object-fit: cover; }
+#local-video { position: absolute; bottom: 12px; right: 12px; width: 100px; height: 140px; object-fit: cover; border-radius: 12px; border: 2px solid #38bdf8; background: #000; }
+.call-controls { display: flex; gap: 16px; margin-bottom: 10px; }
+.end-btn { background: #ef4444; color: #fff; border: none; width: 58px; height: 58px; border-radius: 50%; font-size: 24px; cursor: pointer; box-shadow: 0 4px 15px rgba(239, 68, 68, 0.5); }
+.ans-btn { background: #10b981; color: #fff; border: none; width: 58px; height: 58px; border-radius: 50%; font-size: 24px; cursor: pointer; box-shadow: 0 4px 15px rgba(16, 185, 129, 0.5); }

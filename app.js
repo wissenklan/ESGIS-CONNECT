@@ -43,14 +43,15 @@ function getAvatarColor(n) {
 }
 
 function init() {
+  applyTheme();
   if (user) {
     document.getElementById("login-screen").style.display = "none";
-    const badge = document.getElementById("user-badge");
-    badge.innerHTML = user.avatar ? `<img src="${user.avatar}"> ${user.pseudo}` : user.pseudo;
+    document.getElementById("user-badge").textContent = user.pseudo;
     pingOnline(); loadStories(); loadMessages();
-    setInterval(() => { pingOnline(); loadStories(); loadMessages(); }, 3000);
+    setInterval(() => { pingOnline(); loadStories(); loadMessages(); checkIncomingCalls(); }, 3000);
   }
 }
+
 
 function joinChat() {
   const p = document.getElementById("pseudo").value.trim().replace(/[.#$\[\]]/g, "");
@@ -67,17 +68,48 @@ function enableNotifs() {
     if (p === "granted") { document.getElementById("notif-btn").textContent = "🔔 Activées"; new Notification("ESGIS Connect", { body: "Notifications activées !" }); }
   });
 }
-
 function playPing() {
   try {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    const osc = ctx.createOscillator(), gain = ctx.createGain();
-    osc.frequency.value = 620; gain.gain.value = 0.08;
-    osc.connect(gain); gain.connect(ctx.destination);
-    osc.start(); osc.stop(ctx.currentTime + 0.12);
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    const ctx = new AudioCtx();
+    if (ctx.state === "suspended") ctx.resume();
+
+    // Double note mélodique percutante (Mi5 -> Si5)
+    const notes = [659.25, 987.77];
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const start = ctx.currentTime + i * 0.11;
+
+      osc.type = "triangle"; // Son plus riche et audible sur haut-parleur de téléphone
+      osc.frequency.setValueAtTime(freq, start);
+
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.exponentialRampToValueAtTime(0.35, start + 0.02); // Attaque nette et forte
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.35);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.36);
+    });
+
+    // Fait aussi vibrer le téléphone (Android) en même temps que le son
+    if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
   } catch (e) {}
 }
-
+function enableNotifs() {
+  playPing(); // Joue le son immédiatement pour confirmer
+  if (!("Notification" in window)) return;
+  Notification.requestPermission().then(p => {
+    if (p === "granted") {
+      document.getElementById("notif-btn").textContent = "🔔 OK";
+      navigator.serviceWorker.ready.then(reg => {
+        reg.showNotification("🎓 ESGIS Connect", { body: "Notifications et son activés !" });
+      });
+    }
+  });
+}
 async function pingOnline() {
   if (!user || DB_URL.includes("VOTRE_URL")) return;
   const clean = DB_URL.replace(/\/$/, "");
@@ -90,6 +122,7 @@ async function pingOnline() {
     document.getElementById("online-count").textContent = `${Math.max(1, active)} en ligne`;
   }
 }
+
 async function uploadStory(inp) {
   if (!inp.files[0] || !user) return;
   const caption = prompt("Ajouter une légende à ta story (optionnel) :") || "";
@@ -113,7 +146,7 @@ async function loadStories() {
   if (!data) return;
   const now = Date.now();
   Object.entries(data).forEach(([id, s]) => {
-    if (now - s.ts > 86400000) { fetch(`${clean}/stories/${id}.json`, { method: "DELETE" }); return; } // Expire après 24h
+    if (now - s.ts > 86400000) { fetch(`${clean}/stories/${id}.json`, { method: "DELETE" }); return; }
     const item = document.createElement("div"); item.className = "story-item";
     const avHtml = s.avatar ? `<img src="${s.avatar}">` : `<div class="story-av" style="color:${getAvatarColor(s.author)}">${s.author.slice(0,2)}</div>`;
     item.innerHTML = `<div class="story-ring">${avHtml}</div><span class="story-name">${s.author}</span>`;
@@ -126,7 +159,6 @@ async function loadStories() {
     bar.appendChild(item);
   });
 }
-
 function switchChannel(ch, btn) {
   currentChannel = ch; lastHash = ""; lastMsgCount = 0;
   document.getElementById("dm-banner").style.display = "none";
@@ -135,17 +167,19 @@ function switchChannel(ch, btn) {
   loadMessages();
 }
 
+let currentDMPartner = "";
 function startDM(targetPseudo) {
   if (!user || targetPseudo === user.pseudo) return;
-  const pair = [user.pseudo, targetPseudo].sort().join("_");
+  currentDMPartner = targetPseudo;
+  const pair = new Array(user.pseudo, targetPseudo).sort().join("_");
   currentChannel = "dm_" + pair; lastHash = ""; lastMsgCount = 0;
   document.querySelectorAll(".ch-btn").forEach(b => b.classList.remove("active"));
   document.getElementById("dm-banner").style.display = "flex";
-  document.getElementById("dm-title").textContent = "✉️ Inbox privé avec " + targetPseudo;
+  document.getElementById("dm-title").textContent = "✉️ " + targetPseudo;
   loadMessages();
 }
 
-function openInboxList(btn) {
+function openInboxList() {
   const target = prompt("Entre le pseudo exact de l'étudiant à inboxer (ou clique sur son nom dans le chat) :");
   if (target && target.trim()) startDM(target.trim());
 }
@@ -162,7 +196,11 @@ async function loadMessages() {
       const lastM = entries[entries.length - 1][1];
       if (user && lastM.author !== user.pseudo) {
         playPing();
-        if (Notification.permission === "granted" && document.hidden) new Notification(lastM.author, { body: lastM.text || "📷 Photo / 🎤 Vocal" });
+        if (Notification.permission === "granted" && document.hidden) {
+          navigator.serviceWorker.ready.then(reg => {
+            reg.showNotification("🎓 " + lastM.author, { body: lastM.text || "📷 Photo / 🎤 Vocal" });
+          });
+        }
       }
     }
     lastHash = h; lastMsgCount = entries.length;
@@ -171,26 +209,20 @@ async function loadMessages() {
     entries.forEach(([id, m]) => {
       const me = user && m.author === user.pseudo;
       const row = document.createElement("div"); row.className = "msg-row " + (me ? "me" : "other");
-
       if (!me) {
-        const av = document.createElement("div"); av.className = "avatar";
-        av.onclick = () => startDM(m.author);
+        const av = document.createElement("div"); av.className = "avatar"; av.onclick = () => startDM(m.author);
         if (m.avatar) av.innerHTML = `<img src="${m.avatar}">`;
         else { av.style.background = getAvatarColor(m.author); av.textContent = m.author.slice(0, 2); }
         row.appendChild(av);
       }
-
       const bub = document.createElement("div"); bub.className = "msg-bubble";
       if (!me) {
         const meta = document.createElement("div"); meta.className = "msg-meta";
         meta.innerHTML = `<span class="msg-author" onclick="startDM('${m.author}')">${m.author}</span><span class="inbox-tag" onclick="startDM('${m.author}')">✉️ Inbox</span>`;
         bub.appendChild(meta);
       }
-
       if (m.image) {
-        const img = document.createElement("img"); img.className = "msg-img"; img.src = m.image;
-        img.onclick = () => window.open(m.image);
-        bub.appendChild(img);
+        const img = document.createElement("img"); img.className = "msg-img"; img.src = m.image; img.onclick = () => window.open(m.image); bub.appendChild(img);
       } else if (m.audio) {
         const aud = document.createElement("audio"); aud.controls = true; aud.setAttribute("playsinline", "");
         try {
@@ -203,14 +235,10 @@ async function loadMessages() {
       } else {
         const txt = document.createElement("div"); txt.textContent = m.text + (m.edited ? " (modifié)" : ""); bub.appendChild(txt);
       }
-
       const tm = document.createElement("div"); tm.className = "msg-time"; tm.textContent = m.time; bub.appendChild(tm);
-
       if (me) {
         const act = document.createElement("div"); act.className = "msg-actions";
-        if (!m.audio && !m.image) {
-          const ed = document.createElement("span"); ed.textContent = "✏️"; ed.onclick = () => editMessage(id, m.text); act.appendChild(ed);
-        }
+        if (!m.audio && !m.image) { const ed = document.createElement("span"); ed.textContent = "✏️"; ed.onclick = () => editMessage(id, m.text); act.appendChild(ed); }
         const del = document.createElement("span"); del.textContent = "🗑️"; del.onclick = () => deleteMessage(id); act.appendChild(del);
         bub.appendChild(act);
       }
@@ -219,7 +247,6 @@ async function loadMessages() {
     box.scrollTop = box.scrollHeight;
   } catch (e) {}
 }
-
 function sendPhoto(inp) {
   if (!inp.files[0]) return;
   compressImage(inp.files[0], 650, data => { sendMessage(null, data); inp.value = ""; });
@@ -229,11 +256,10 @@ async function sendMessage(audioData = null, imageData = null) {
   const inp = document.getElementById("msg-input"), text = inp.value.trim();
   if ((!text && !audioData && !imageData) || !user) return;
   const d = new Date(), time = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
-  const payload = { author: user.pseudo, avatar: user.avatar || "", info: `${user.filiere} • ${user.campus}`, time };
+  const payload = { author: user.pseudo, avatar: user.avatar || "", info: `${user.filiere} • ${user.campus}`, time: time };
   if (audioData) payload.audio = audioData;
   else if (imageData) payload.image = imageData;
   else { payload.text = text; inp.value = ""; }
-
   const clean = DB_URL.replace(/\/$/, "");
   await fetch(`${clean}/channels/${currentChannel}.json`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
   lastHash = ""; loadMessages();
@@ -280,10 +306,153 @@ async function toggleVoice() {
   }
 }
 
+const themes = new Array("bg-cyber", "bg-matrix", "bg-nebula", "bg-circuit", "bg-carbon");
+const themeNames = new Array("Grille Cyber", "Matrice Hack", "Nébuleuse", "Circuits Néon", "Carbone");
+let themeIdx = parseInt(localStorage.getItem("esgis_theme") || "0", 10);
+
+function applyTheme() {
+  const box = document.getElementById("messages");
+  if (!box) return;
+  themes.forEach(t => box.classList.remove(t));
+  box.classList.add(themes[themeIdx % themes.length]);
+}
+
+function changeTheme() {
+  themeIdx = (themeIdx + 1) % themes.length;
+  localStorage.setItem("esgis_theme", themeIdx);
+  applyTheme();
+  const btn = document.getElementById("theme-btn");
+  btn.textContent = "🎨 " + themeNames[themeIdx];
+  setTimeout(() => { btn.textContent = "🎨"; }, 1500);
+}
+
+function toggleFullscreen() {
+  const appEl = document.querySelector(".app");
+  const btn = document.getElementById("fs-btn");
+  appEl.classList.toggle("fullscreen-mode");
+  if (!document.fullscreenElement) {
+    if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
+    btn.textContent = "🗗";
+  } else {
+    if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+    btn.textContent = "⛶";
+  }
+}
+
 window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredPrompt = e; });
 async function installApp() {
   if (deferredPrompt) { deferredPrompt.prompt(); deferredPrompt = null; }
   else alert("📲 iPhone : Partager > Sur l'écran d'accueil\n📲 Android : Menu ⋮ > Installer l'application");
 }
+let pc = null, localStream = null, activeCallId = null, incomingCallData = null;
+const rtcConfig = { iceServers: new Array({ urls: "stun:https://google.com" }) };
 
+async function startCall(withVideo) {
+  if (!currentDMPartner || !user) return alert("Ouvre d'abord un Inbox privé avec un étudiant !");
+  const clean = DB_URL.replace(/\/$/, "");
+  activeCallId = [user.pseudo, currentDMPartner].sort().join("_");
+
+  document.getElementById("call-screen").style.display = "flex";
+  document.getElementById("call-partner").textContent = currentDMPartner;
+  document.getElementById("call-status").textContent = withVideo ? "📹 Appel vidéo..." : "📞 Appel audio...";
+  document.getElementById("answer-btn").style.display = "none";
+
+  try {
+    localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: withVideo });
+    document.getElementById("local-video").srcObject = localStream;
+    document.getElementById("local-video").style.display = withVideo ? "block" : "none";
+
+    pc = new RTCPeerConnection(rtcConfig);
+    localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+    pc.ontrack = e => { document.getElementById("remote-video").srcObject = e.streams[0]; };
+
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+
+    // Attend la collecte des candidats réseau ICE (1.5s) puis envoie l'offre sur Firebase
+    await new Promise(r => setTimeout(r, 1500));
+    await fetch(`${clean}/calls/${activeCallId}.json`, {
+      method: "PUT", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ from: user.pseudo, to: currentDMPartner, video: withVideo, offer: pc.localDescription })
+    });
+
+    // Écoute la réponse de l'autre étudiant
+    const waitAns = setInterval(async () => {
+      if (!pc) return clearInterval(waitAns);
+      const res = await fetch(`${clean}/calls/${activeCallId}.json`);
+      const data = await res.json();
+      if (!data) { clearInterval(waitAns); endCall(false); return; }
+      if (data.answer && !pc.currentRemoteDescription) {
+        await pc.setRemoteDescription(new RTCSessionDescription(data.answer));
+        document.getElementById("call-status").textContent = "🟢 Connecté en direct";
+        clearInterval(waitAns);
+      }
+    }, 2000);
+  } catch (e) {
+    alert("Erreur caméra/micro : " + e.message);
+    endCall();
+  }
+}
+
+async function checkIncomingCalls() {
+  if (!user || pc || DB_URL.includes("VOTRE_URL")) return;
+  const clean = DB_URL.replace(/\/$/, "");
+  const res = await fetch(`${clean}/calls.json`);
+  const calls = await res.json();
+  if (!calls) return;
+
+  for (const [id, c] of Object.entries(calls)) {
+    if (c.to === user.pseudo && c.offer && !c.answer) {
+      activeCallId = id; incomingCallData = c;
+      playPing();
+      document.getElementById("call-screen").style.display = "flex";
+      document.getElementById("call-partner").textContent = c.from;
+      document.getElementById("call-status").textContent = c.video ? "📹 Appel vidéo entrant..." : "📞 Appel audio entrant...";
+      document.getElementById("answer-btn").style.display = "inline-block";
+      break;
+    }
+  }
+}
+
+async function answerCall() {
+  if (!incomingCallData || !activeCallId) return;
+  const clean = DB_URL.replace(/\/$/, "");
+  document.getElementById("answer-btn").style.display = "none";
+  document.getElementById("call-status").textContent = "🟢 Connexion en cours...";
+
+  try {
+    localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: incomingCallData.video });
+    document.getElementById("local-video").srcObject = localStream;
+    document.getElementById("local-video").style.display = incomingCallData.video ? "block" : "none";
+
+    pc = new RTCPeerConnection(rtcConfig);
+    localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+    pc.ontrack = e => { document.getElementById("remote-video").srcObject = e.streams[0]; };
+
+    await pc.setRemoteDescription(new RTCSessionDescription(incomingCallData.offer));
+    const answer = await pc.createAnswer();
+    await pc.setLocalDescription(answer);
+
+    await new Promise(r => setTimeout(r, 1500));
+    await fetch(`${clean}/calls/${activeCallId}.json`, {
+      method: "PATCH", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ answer: pc.localDescription })
+    });
+    document.getElementById("call-status").textContent = "🟢 Connecté en direct";
+  } catch (e) {
+    alert("Erreur micro/caméra : " + e.message);
+    endCall();
+  }
+}
+
+async function endCall(deleteDb = true) {
+  if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
+  if (pc) { pc.close(); pc = null; }
+  document.getElementById("call-screen").style.display = "none";
+  if (deleteDb && activeCallId && !DB_URL.includes("VOTRE_URL")) {
+    const clean = DB_URL.replace(/\/$/, "");
+    await fetch(`${clean}/calls/${activeCallId}.json`, { method: "DELETE" });
+  }
+  activeCallId = null; incomingCallData = null;
+}
 init();

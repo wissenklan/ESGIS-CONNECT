@@ -1,4 +1,4 @@
-const CACHE = "esgis-chat-v11";
+const CACHE = "esgis-chat-v15";
 const ASSETS = ["./", "./index.html", "./style.css", "./app.js", "./manifest.json"];
 
 self.addEventListener("install", e => {
