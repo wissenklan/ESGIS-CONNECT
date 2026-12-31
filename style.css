@@ -1,9 +1,7 @@
 :root { --bg:#0b1120; --card:#131c31; --inp:#1e293b; --grad:linear-gradient(135deg,#2563eb,#06b6d4); --txt:#f8fafc; --mut:#94a3b8; --brd:rgba(255,255,255,0.08); }
 * { box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; -webkit-tap-highlight-color:transparent; }
 body { margin:0; background:#050811; color:var(--txt); height:100dvh; display:flex; justify-content:center; }
-.app { width:100%; max-width:480px; background:var(--bg); display:flex; flex-direction:column; height:100dvh; position:relative; border-left:1px solid var(--brd); border-right:1px solid var(--brd); overflow:hidden; }
-.app.fullscreen-mode { max-width:100%; border-left:none; border-right:none; }
-
+.app { width:100%; max-width:100%; background:var(--bg); display:flex; flex-direction:column; height:100dvh; position:relative; overflow:hidden; }
 #login-screen { position:absolute; inset:0; background:radial-gradient(circle at top,#172554 0%,var(--bg) 70%); z-index:30; display:flex; flex-direction:column; justify-content:center; padding:24px; overflow-y:auto; }
 .avatar-upload { width:78px; height:78px; border-radius:50%; background:var(--inp); border:2px dashed #38bdf8; margin:0 auto 12px; display:flex; align-items:center; justify-content:center; cursor:pointer; overflow:hidden; font-size:26px; }
 .avatar-upload img { width:100%; height:100%; object-fit:cover; }

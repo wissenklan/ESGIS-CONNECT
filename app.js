@@ -704,3 +704,65 @@ function applyTheme() {
   const box = document.getElementById("messages");
   if (!box) return;
 }
+  const customBg = localStorage.getItem("esgis_custom_bg");
+  const dim = (parseInt(localStorage.getItem("esgis_bg_dim") || "65", 10) / 100).toFixed(2);
+  themes.forEach(t => box.classList.remove(t));
+  if (customBg) {
+    box.style.backgroundImage = `linear-gradient(rgba(11, 17, 32, ${dim}), rgba(11, 17, 32, ${dim})), url(${customBg})`;
+    box.style.backgroundSize = "cover"; box.style.backgroundPosition = "center";
+  } else {
+    box.style.backgroundImage = ""; box.style.backgroundSize = ""; box.style.backgroundPosition = "";
+    box.classList.add(themes[themeIdx % themes.length]);
+  }
+}
+
+function setGalleryBg(inp) {
+  if (!inp.files || !inp.files[0]) return;
+  compressImage(inp.files[0], 1080, data => {
+    try {
+      localStorage.setItem("esgis_custom_bg", data); applyTheme(); inp.value = "";
+      document.getElementById("bg-modal").style.display = "none";
+    } catch (e) { alert("Photo trop volumineuse."); }
+  });
+}
+
+function updateBgDim(val) {
+  document.getElementById("dim-val").textContent = val;
+  localStorage.setItem("esgis_bg_dim", val);
+  applyTheme();
+}
+
+function selectPresetTheme(idx) {
+  localStorage.removeItem("esgis_custom_bg"); themeIdx = idx;
+  localStorage.setItem("esgis_theme", themeIdx); applyTheme();
+  document.getElementById("bg-modal").style.display = "none";
+}
+
+function resetChatBg() {
+  localStorage.removeItem("esgis_custom_bg"); localStorage.setItem("esgis_bg_dim", "65");
+  themeIdx = 0; localStorage.setItem("esgis_theme", "0"); applyTheme();
+  document.getElementById("bg-modal").style.display = "none";
+}
+
+function toggleFullscreen() {
+  const btn = document.getElementById("fs-btn");
+  const doc = document.documentElement;
+  const isFs = document.fullscreenElement || document.webkitFullscreenElement;
+  if (!isFs) {
+    if (doc.requestFullscreen) doc.requestFullscreen().catch(() => {});
+    else if (doc.webkitRequestFullscreen) doc.webkitRequestFullscreen();
+    btn.textContent = "🗗";
+  } else {
+    if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+    else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+    btn.textContent = "⛶";
+  }
+}
+
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredPrompt = e; });
+async function installApp() {
+  if (deferredPrompt) { deferredPrompt.prompt(); deferredPrompt = null; }
+  else alert("📲 iPhone : Partager > Sur l'écran d'accueil\n📲 Android : Menu ⋮ > Installer l'application");
+}
+
+init();
