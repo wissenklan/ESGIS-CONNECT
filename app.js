@@ -730,8 +730,6 @@ function applyTheme() {
     box.style.backgroundImage = ""; box.style.backgroundSize = ""; box.style.backgroundPosition = "";
     box.classList.add(themes[themeIdx % themes.length]);
   }
-}
-
 function setGalleryBg(inp) {
   if (!inp.files || !inp.files[0]) return;
   compressImage(inp.files[0], 1080, data => {
