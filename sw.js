@@ -1,4 +1,4 @@
-const CACHE = "klan-connect-v5";
+const CACHE = "klan-connect-v6";
 const ASSETS = [
   "./",
   "./index.html",

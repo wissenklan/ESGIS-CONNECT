@@ -4,23 +4,26 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#0b1120">
-  <title>ESGIS Connect</title>
+  <title>KLAN-CONNECT</title>
+  <link rel="icon" type="image/png" href="icon.png">
+  <link rel="apple-touch-icon" href="icon.png">
   <link rel="manifest" href="manifest.json">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div class="app">
-  <!-- Écran Inscription / Photo de profil -->
   <div id="login-screen">
-    <div style="text-align:center; margin-bottom:18px;">
+    <div style="text-align:center; margin-bottom:14px;">
       <div class="avatar-upload" onclick="document.getElementById('avatar-input').click()" title="Choisir une photo">
         <span id="avatar-preview">📷</span>
       </div>
       <input type="file" id="avatar-input" accept="image/*" style="display:none" onchange="previewAvatar(this)">
-      <h2 style="margin:0; font-size:22px;">🎓 ESGIS Connect</h2>
-      <p style="margin:4px 0 0; color:#94a3b8; font-size:13px;">Ajoute ta photo de profil (optionnel)</p>
+      <h2 style="margin:0; font-size:22px;">⚡ KLAN-CONNECT</h2>
+      <p style="margin:4px 0 0; color:#94a3b8; font-size:12px;">Ajoute ta photo de profil (optionnel)</p>
     </div>
     <label>Prénom ou Pseudo</label><input id="pseudo" type="text" placeholder="Ex: Kofi_Dev" maxlength="20">
+    <label>Email (Gmail)</label><input id="email" type="email" placeholder="Ex: kofi@gmail.com">
+    <label>Numéro de téléphone</label><input id="phone" type="tel" placeholder="Ex: +228 90 00 00 00">
     <label>Filière & Niveau</label>
     <select id="filiere">
       <option value="L1 Info">L1 Informatique / IR</option>
@@ -35,25 +38,26 @@
       <option value="Kodjoviakopé">Campus Kodjoviakopé</option>
       <option value="Avédji">Campus Avédji</option>
     </select>
-    <button class="btn-primary" onclick="joinChat()">Entrer sur le campus 🚀</button>
+    <button class="btn-primary" onclick="joinChat()">Rejoindre KLAN-CONNECT 🚀</button>
   </div>
 
-  <!-- En-tête avec compteur en ligne & Notifications -->
+  <div id="offline-bar">📡 Mode Hors Ligne : lecture du cache & file d'attente activée</div>
   <header>
     <div class="brand">
-      <h2>🎓 ESGIS Connect</h2>
+      <h2>⚡ KLAN-CONNECT</h2>
       <div class="online-pill"><span class="dot"></span><span id="online-count">1 en ligne</span></div>
     </div>
     <div class="header-actions">
-            <button class="icon-pill" onclick="changeTheme()" id="theme-btn" title="Changer l'arrière-plan">🎨</button>
-                  <button class="icon-pill" onclick="toggleFullscreen()" id="fs-btn" title="Plein écran">⛶</button>
-      <button class="icon-pill" onclick="enableNotifs()" id="notif-btn" title="Activer les notifications">🔔</button>
+      <button class="icon-pill" onclick="toggleFullscreen()" id="fs-btn" title="Plein écran">⛶</button>
+      <button class="icon-pill" onclick="changeTheme()" id="theme-btn" title="Thème">🎨</button>
+      <button class="icon-pill" onclick="document.getElementById('bg-input').click()" title="Fond photo">🖼️</button>
+      <input type="file" id="bg-input" accept="image/*" style="display:none" onchange="setCustomBg(this)">
+      <button class="icon-pill" onclick="enableNotifs()" id="notif-btn" title="Notifications">🔔</button>
       <button class="icon-pill" onclick="installApp()">📲</button>
       <div class="icon-pill" id="user-badge" onclick="logout()">Profil</div>
     </div>
   </header>
 
-  <!-- Barre de Stories 24h -->
   <div class="stories-bar" id="stories-bar">
     <div class="story-item" onclick="document.getElementById('story-input').click()">
       <div class="story-ring add">+</div>
@@ -62,15 +66,13 @@
   </div>
   <input type="file" id="story-input" accept="image/*" style="display:none" onchange="uploadStory(this)">
 
-  <!-- Salons -->
   <div class="channels">
     <button class="ch-btn active" onclick="switchChannel('general', this)">💬 Général</button>
     <button class="ch-btn" onclick="switchChannel('cours', this)">📚 Cours</button>
     <button class="ch-btn" onclick="switchChannel('clubs', this)">🚀 Clubs</button>
-    <button class="ch-btn" onclick="openInboxList(this)">✉️ Inbox</button>
+    <button class="ch-btn" onclick="openContacts(this)">👥 Contacts</button>
   </div>
 
-   <!-- Bandeau discussion privée (Inbox + Appels) -->
   <div id="dm-banner">
     <span id="dm-title">Discussion privée</span>
     <div class="call-btns">
@@ -80,30 +82,41 @@
     </div>
   </div>
 
-
   <div id="messages"></div>
 
-  <!-- Barre d'envoi (Photo, Micro, Texte) -->
   <div class="input-bar">
-    <button class="round-btn" onclick="document.getElementById('img-input').click()" title="Envoyer une photo">📷</button>
+    <button class="round-btn" onclick="document.getElementById('img-input').click()" title="Photo">📷</button>
     <input type="file" id="img-input" accept="image/*" style="display:none" onchange="sendPhoto(this)">
     <button id="mic-btn" class="round-btn" onclick="toggleVoice()" title="Vocal">🎤</button>
     <input id="msg-input" type="text" placeholder="Message..." onkeypress="if(event.key==='Enter') sendMessage()">
     <button class="round-btn send" onclick="sendMessage()">➤</button>
   </div>
 
-  <!-- Visionneuse Plein Écran Story -->
   <div id="story-viewer" onclick="this.style.display='none'">
-    <div class="story-header">
-      <strong id="sv-author">Étudiant</strong>
-      <span style="cursor:pointer; font-size:20px;">✕</span>
-    </div>
+    <div class="story-header"><strong id="sv-author">Membre</strong><span style="cursor:pointer; font-size:20px;">✕</span></div>
     <img id="sv-img" src="">
     <div id="sv-caption" style="text-align:center; padding:10px; font-size:15px;"></div>
   </div>
-</div>
-<script src="app.js"></script>
-  <!-- Écran d'Appel Audio / Vidéo -->
+
+  <div id="profile-modal">
+    <div class="prof-header">
+      <span class="prof-close" onclick="document.getElementById('profile-modal').style.display='none'">✕</span>
+      <div class="prof-av" id="pm-av"></div>
+      <h3 id="pm-name" style="margin:0; font-size:19px;">Membre</h3>
+      <p id="pm-sub" style="margin:4px 0 0; font-size:12px; color:#94a3b8;"></p>
+      <div class="prof-actions">
+        <button class="call-icon" style="background:#2563eb;" id="pm-dm">✉️ Message</button>
+        <button class="call-icon" id="pm-audio">📞 Audio</button>
+        <button class="call-icon" id="pm-video">📹 Vidéo</button>
+      </div>
+    </div>
+    <div class="prof-tabs">
+      <div class="prof-tab active" id="tab-media" onclick="switchProfTab('media')">🖼️ Médias partagés</div>
+      <div class="prof-tab" id="tab-calls" onclick="switchProfTab('calls')">📞 Historique d'appels</div>
+    </div>
+    <div id="pm-content" style="flex:1; overflow-y:auto;"></div>
+  </div>
+
   <div id="call-screen">
     <div style="text-align:center;">
       <h3 id="call-partner" style="margin:0; font-size:20px;">Appel en cours...</h3>
@@ -118,5 +131,7 @@
       <button class="end-btn" onclick="endCall()">📵</button>
     </div>
   </div>
+</div>
+<script src="app.js"></script>
 </body>
 </html>

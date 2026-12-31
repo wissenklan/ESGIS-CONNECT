@@ -2,25 +2,24 @@
 * { box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; -webkit-tap-highlight-color:transparent; }
 body { margin:0; background:#050811; color:var(--txt); height:100dvh; display:flex; justify-content:center; }
 .app { width:100%; max-width:480px; background:var(--bg); display:flex; flex-direction:column; height:100dvh; position:relative; border-left:1px solid var(--brd); border-right:1px solid var(--brd); overflow:hidden; }
+.app.fullscreen-mode { max-width:100%; border-left:none; border-right:none; }
 
-/* Connexion & Profil */
-#login-screen { position:absolute; inset:0; background:radial-gradient(circle at top,#172554 0%,var(--bg) 70%); z-index:30; display:flex; flex-direction:column; justify-content:center; padding:28px; overflow-y:auto; }
-.avatar-upload { width:84px; height:84px; border-radius:50%; background:var(--inp); border:2px dashed #38bdf8; margin:0 auto 14px; display:flex; align-items:center; justify-content:center; cursor:pointer; overflow:hidden; position:relative; font-size:28px; }
+#login-screen { position:absolute; inset:0; background:radial-gradient(circle at top,#172554 0%,var(--bg) 70%); z-index:30; display:flex; flex-direction:column; justify-content:center; padding:24px; overflow-y:auto; }
+.avatar-upload { width:78px; height:78px; border-radius:50%; background:var(--inp); border:2px dashed #38bdf8; margin:0 auto 12px; display:flex; align-items:center; justify-content:center; cursor:pointer; overflow:hidden; font-size:26px; }
 .avatar-upload img { width:100%; height:100%; object-fit:cover; }
-label { font-size:11px; text-transform:uppercase; color:var(--mut); margin-bottom:5px; display:block; font-weight:700; }
-input, select { width:100%; padding:12px 14px; border-radius:12px; border:1px solid var(--brd); background:rgba(30,41,59,0.8); color:#fff; font-size:14px; margin-bottom:14px; outline:none; }
+label { font-size:11px; text-transform:uppercase; color:var(--mut); margin-bottom:4px; display:block; font-weight:700; }
+input, select { width:100%; padding:11px 14px; border-radius:12px; border:1px solid var(--brd); background:rgba(30,41,59,0.85); color:#fff; font-size:14px; margin-bottom:12px; outline:none; }
 .btn-primary { width:100%; padding:14px; border-radius:12px; border:none; background:var(--grad); color:#fff; font-size:15px; font-weight:700; cursor:pointer; }
 
-/* Header & En ligne */
+#offline-bar { background:#b91c1c; color:#fff; text-align:center; font-size:11px; font-weight:bold; padding:5px; display:none; }
 header { background:rgba(19,28,49,0.9); backdrop-filter:blur(12px); padding:10px 14px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--brd); }
 .brand h2 { margin:0; font-size:16px; font-weight:800; }
 .online-pill { font-size:11px; color:#34d399; display:flex; align-items:center; gap:5px; margin-top:2px; }
 .dot { width:8px; height:8px; background:#10b981; border-radius:50%; box-shadow:0 0 6px #10b981; }
-.header-actions { display:flex; gap:6px; align-items:center; }
-.icon-pill { background:var(--inp); border:1px solid var(--brd); color:#fff; padding:6px 10px; border-radius:20px; font-size:12px; cursor:pointer; display:flex; align-items:center; gap:5px; }
+.header-actions { display:flex; gap:5px; align-items:center; }
+.icon-pill { background:var(--inp); border:1px solid var(--brd); color:#fff; padding:6px 9px; border-radius:20px; font-size:12px; cursor:pointer; display:flex; align-items:center; gap:5px; }
 .icon-pill img { width:20px; height:20px; border-radius:50%; object-fit:cover; }
 
-/* Barre de Stories 24h */
 .stories-bar { display:flex; gap:12px; padding:10px 14px; background:var(--card); border-bottom:1px solid var(--brd); overflow-x:auto; scrollbar-width:none; flex-shrink:0; }
 .stories-bar::-webkit-scrollbar { display:none; }
 .story-item { display:flex; flex-direction:column; align-items:center; gap:4px; cursor:pointer; flex-shrink:0; width:58px; }
@@ -28,15 +27,18 @@ header { background:rgba(19,28,49,0.9); backdrop-filter:blur(12px); padding:10px
 .story-ring.add { background:var(--inp); border:2px dashed #38bdf8; font-size:22px; color:#38bdf8; }
 .story-ring img, .story-av { width:100%; height:100%; border-radius:50%; object-fit:cover; background:var(--bg); display:flex; align-items:center; justify-content:center; font-weight:bold; font-size:14px; }
 .story-name { font-size:10px; color:var(--mut); max-width:58px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-
-/* Salons & Inbox */
 .channels { display:flex; background:var(--bg); padding:8px 12px; gap:6px; overflow-x:auto; border-bottom:1px solid var(--brd); flex-shrink:0; }
 .ch-btn { flex:1; padding:8px 10px; border-radius:10px; border:none; background:var(--card); color:var(--mut); font-size:12px; font-weight:600; cursor:pointer; white-space:nowrap; }
 .ch-btn.active { background:var(--grad); color:#fff; }
 #dm-banner { background:#1e3a8a; padding:8px 14px; font-size:12px; display:none; justify-content:space-between; align-items:center; }
 
-/* Messages & Photos */
 #messages { flex:1; padding:14px; overflow-y:auto; display:flex; flex-direction:column; gap:12px; }
+.bg-cyber { background-color:#090d16; background-image:radial-gradient(circle at 50% 0%,rgba(37,99,235,0.25),transparent 65%),linear-gradient(rgba(56,189,248,0.06) 1px,transparent 1px),linear-gradient(90deg,rgba(56,189,248,0.06) 1px,transparent 1px); background-size:100% 100%,26px 26px,26px 26px; }
+.bg-matrix { background-color:#04120c; background-image:radial-gradient(circle at 50% 100%,rgba(16,185,129,0.22),transparent 65%),radial-gradient(rgba(52,211,153,0.14) 1.5px,transparent 1.5px); background-size:100% 100%,18px 18px; }
+.bg-nebula { background-color:#0e071a; background-image:radial-gradient(circle at 20% 20%,rgba(168,85,247,0.28),transparent 50%),radial-gradient(circle at 80% 80%,rgba(236,72,153,0.22),transparent 50%); }
+.bg-circuit { background-color:#08121e; background-image:repeating-linear-gradient(45deg,rgba(6,182,212,0.05) 0,rgba(6,182,212,0.05) 1px,transparent 1px,transparent 16px); }
+.bg-carbon { background-color:#11151c; background-image:radial-gradient(rgba(255,255,255,0.06) 1px,transparent 1px); background-size:14px 14px; }
+
 .msg-row { display:flex; gap:8px; align-items:flex-end; max-width:86%; }
 .msg-row.me { align-self:flex-end; flex-direction:row-reverse; }
 .msg-row.other { align-self:flex-start; }
@@ -54,129 +56,39 @@ header { background:rgba(19,28,49,0.9); backdrop-filter:blur(12px); padding:10px
 .msg-actions span { cursor:pointer; padding:2px 6px; border-radius:6px; background:rgba(0,0,0,0.25); }
 audio { height:32px; max-width:210px; margin-top:4px; }
 
-/* Barre d'envoi */
 .input-bar { padding:10px 12px; background:rgba(19,28,49,0.95); display:flex; gap:8px; align-items:center; border-top:1px solid var(--brd); }
 .input-bar input[type="text"] { margin:0; border-radius:22px; padding:11px 16px; background:var(--inp); }
 .round-btn { width:42px; height:42px; border-radius:50%; border:none; background:var(--inp); color:#38bdf8; font-size:17px; cursor:pointer; flex-shrink:0; display:flex; align-items:center; justify-content:center; border:1px solid var(--brd); }
 .round-btn.send { background:var(--grad); color:#fff; border:none; }
 .round-btn.recording { background:#ef4444; color:#fff; }
 
-/* Visionneuse de Story */
-#story-viewer { position:absolute; inset:0; background:#000; z-index:40; display:none; flex-direction:column; justify-content:space-between; padding:20px; }
+.contact-card { display:flex; justify-content:space-between; align-items:center; background:var(--card); padding:10px 14px; border-radius:12px; border:1px solid var(--brd); margin-bottom:8px; }
+.contact-info { display:flex; flex-direction:column; }
+.contact-sub { font-size:11px; color:var(--mut); }
+.call-btns { display:flex; gap:6px; align-items:center; }
+.call-icon { background:#10b981; border:none; color:#fff; padding:5px 10px; border-radius:14px; font-size:12px; font-weight:bold; cursor:pointer; }
+
+#story-viewer, #profile-modal, #call-screen { position:absolute; inset:0; background:var(--bg); z-index:45; display:none; flex-direction:column; }
+#story-viewer { background:#000; padding:20px; justify-content:space-between; }
 #story-viewer img { max-width:100%; max-height:75vh; object-fit:contain; margin:auto; border-radius:12px; }
 .story-header { display:flex; justify-content:space-between; align-items:center; background:rgba(0,0,0,0.6); padding:10px; border-radius:12px; }
-/* Thèmes d'arrière-plan High-Tech */
-/* Arrière-plan KLAN dynamique avec faisceau néon rouge */
-#login-screen,
-.bg-cyber {
-  background: linear-gradient(rgba(10, 4, 4, 0.65), rgba(10, 4, 4, 0.82)), url("bg-mobile.png") center/cover no-repeat !important;
-  position: relative;
-  overflow: hidden;
-}
 
-/* Faisceau laser rouge qui traverse les lettres KLAN de gauche à droite */
-#login-screen::before,
-.bg-cyber::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 60%;
-  height: 100%;
-  background: linear-gradient(
-    110deg,
-    transparent 20%,
-    rgba(255, 20, 40, 0.35) 45%,
-    rgba(255, 60, 80, 0.85) 50%,
-    rgba(255, 20, 40, 0.35) 55%,
-    transparent 80%
-  );
-  mix-blend-mode: color-dodge;
-  pointer-events: none;
-  animation: klanRedSweep 3.5s ease-in-out infinite;
-  z-index: 1;
-}
+.prof-header { background:linear-gradient(135deg,#172554,#0f172a); padding:20px; text-align:center; border-bottom:1px solid var(--brd); position:relative; }
+.prof-close { position:absolute; top:14px; right:16px; font-size:20px; cursor:pointer; color:var(--mut); }
+.prof-av { width:76px; height:76px; border-radius:50%; margin:0 auto 10px; display:flex; align-items:center; justify-content:center; font-size:26px; font-weight:bold; color:#fff; overflow:hidden; border:3px solid #38bdf8; }
+.prof-av img { width:100%; height:100%; object-fit:cover; }
+.prof-actions { display:flex; justify-content:center; gap:10px; margin-top:14px; }
+.prof-tabs { display:flex; background:var(--card); border-bottom:1px solid var(--brd); }
+.prof-tab { flex:1; padding:12px; text-align:center; font-size:13px; font-weight:bold; color:var(--mut); cursor:pointer; border-bottom:2px solid transparent; }
+.prof-tab.active { color:#38bdf8; border-bottom-color:#38bdf8; }
+.media-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; padding:12px; }
+.media-grid img { width:100%; height:95px; object-fit:cover; border-radius:8px; cursor:pointer; }
+.call-log-item { display:flex; justify-content:space-between; align-items:center; padding:12px 16px; border-bottom:1px solid var(--brd); font-size:13px; }
 
-/* Halo rouge pulsant au niveau du texte KLAN */
-#login-screen::after,
-.bg-cyber::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle at 50% 50%, rgba(239, 35, 60, 0.25), transparent 55%);
-  mix-blend-mode: screen;
-  pointer-events: none;
-  animation: klanPulse 3.5s ease-in-out infinite;
-  z-index: 1;
-}
-
-/* Garde le formulaire et les bulles de messages bien au-dessus de la lumière */
-.bg-cyber {
-  background-color: #090d16;
-  background-image:
-    radial-gradient(circle at 50% 0%, rgba(37, 99, 235, 0.25), transparent 65%),
-    linear-gradient(rgba(56, 189, 248, 0.06) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(56, 189, 248, 0.06) 1px, transparent 1px);
-  background-size: 100% 100%, 26px 26px, 26px 26px;
-}
-
-
-@keyframes klanRedSweep {
-  0% { left: -80%; opacity: 0; }
-  20% { opacity: 1; }
-  80% { opacity: 1; }
-  100% { left: 130%; opacity: 0; }
-}
-
-@keyframes klanPulse {
-  0%, 100% { opacity: 0.2; transform: scale(0.95); }
-  50% { opacity: 0.9; transform: scale(1.05); }
-}
-
-
-.bg-matrix {
-  background-color: #04120c;
-  background-image:
-    radial-gradient(circle at 50% 100%, rgba(16, 185, 129, 0.22), transparent 65%),
-    radial-gradient(rgba(52, 211, 153, 0.14) 1.5px, transparent 1.5px);
-  background-size: 100% 100%, 18px 18px;
-}
-
-.bg-nebula {
-  background-color: #0e071a;
-  background-image:
-    radial-gradient(circle at 20% 20%, rgba(168, 85, 247, 0.28), transparent 50%),
-    radial-gradient(circle at 80% 80%, rgba(236, 72, 153, 0.22), transparent 50%),
-    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 20px 20px;
-}
-
-.bg-circuit {
-  background-color: #08121e;
-  background-image:
-    radial-gradient(circle at 50% 50%, rgba(6, 182, 212, 0.18), transparent 70%),
-    repeating-linear-gradient(45deg, rgba(6, 182, 212, 0.05) 0px, rgba(6, 182, 212, 0.05) 1px, transparent 1px, transparent 16px),
-    repeating-linear-gradient(-45deg, rgba(6, 182, 212, 0.05) 0px, rgba(6, 182, 212, 0.05) 1px, transparent 1px, transparent 16px);
-}
-
-.bg-carbon {
-  background: radial-gradient(black 15%, transparent 16%) 0 0, radial-gradient(black 15%, transparent 16%) 8px 8px, radial-gradient(rgba(255,255,255,.06) 15%, transparent 20%) 0 1px, radial-gradient(rgba(255,255,255,.06) 15%, transparent 20%) 8px 9px;
-  background-color: #11151c;
-  background-size: 16px 16px;
-}
-/* Mode Plein Écran */
-.app.fullscreen-mode {
-  max-width: 100%;
-  border-left: none;
-  border-right: none;
-}
-/* Écran d'Appel Audio / Vidéo (WebRTC) */
-.call-btns { display: flex; gap: 8px; align-items: center; }
-.call-icon { background: #10b981; border: none; color: #fff; padding: 4px 10px; border-radius: 14px; font-size: 12px; font-weight: bold; cursor: pointer; }
-#call-screen { position: absolute; inset: 0; background: #050811; z-index: 50; display: none; flex-direction: column; justify-content: space-between; align-items: center; padding: 24px; }
-.video-grid { position: relative; width: 100%; flex: 1; display: flex; align-items: center; justify-content: center; margin: 16px 0; border-radius: 16px; overflow: hidden; background: #131c31; }
-#remote-video { width: 100%; height: 100%; object-fit: cover; }
-#local-video { position: absolute; bottom: 12px; right: 12px; width: 100px; height: 140px; object-fit: cover; border-radius: 12px; border: 2px solid #38bdf8; background: #000; }
-.call-controls { display: flex; gap: 16px; margin-bottom: 10px; }
-.end-btn { background: #ef4444; color: #fff; border: none; width: 58px; height: 58px; border-radius: 50%; font-size: 24px; cursor: pointer; box-shadow: 0 4px 15px rgba(239, 68, 68, 0.5); }
-.ans-btn { background: #10b981; color: #fff; border: none; width: 58px; height: 58px; border-radius: 50%; font-size: 24px; cursor: pointer; box-shadow: 0 4px 15px rgba(16, 185, 129, 0.5); }
+#call-screen { background:#050811; z-index:50; justify-content:space-between; align-items:center; padding:24px; }
+.video-grid { position:relative; width:100%; flex:1; display:flex; align-items:center; justify-content:center; margin:16px 0; border-radius:16px; overflow:hidden; background:#131c31; }
+#remote-video { width:100%; height:100%; object-fit:cover; }
+#local-video { position:absolute; bottom:12px; right:12px; width:100px; height:140px; object-fit:cover; border-radius:12px; border:2px solid #38bdf8; background:#000; }
+.call-controls { display:flex; gap:16px; margin-bottom:10px; }
+.end-btn { background:#ef4444; color:#fff; border:none; width:58px; height:58px; border-radius:50%; font-size:24px; cursor:pointer; }
+.ans-btn { background:#10b981; color:#fff; border:none; width:58px; height:58px; border-radius:50%; font-size:24px; cursor:pointer; }
