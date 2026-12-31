@@ -136,6 +136,8 @@ async function uploadStory(inp) {
   });
 }
 
+let activeStoryId = "", activeStoryData = null;
+
 async function loadStories() {
   if (DB_URL.includes("VOTRE_URL")) return;
   const clean = DB_URL.replace(/\/$/, "");
@@ -150,15 +152,61 @@ async function loadStories() {
     const item = document.createElement("div"); item.className = "story-item";
     const avHtml = s.avatar ? `<img src="${s.avatar}">` : `<div class="story-av" style="color:${getAvatarColor(s.author)}">${s.author.slice(0,2)}</div>`;
     item.innerHTML = `<div class="story-ring">${avHtml}</div><span class="story-name">${s.author}</span>`;
-    item.onclick = () => {
-      document.getElementById("sv-author").textContent = s.author;
-      document.getElementById("sv-img").src = s.img;
-      document.getElementById("sv-caption").textContent = s.caption || "";
-      document.getElementById("story-viewer").style.display = "flex";
-    };
+    item.onclick = () => openStory(id, s);
     bar.appendChild(item);
   });
 }
+
+async function openStory(id, s) {
+  activeStoryId = id; activeStoryData = s;
+  const clean = DB_URL.replace(/\/$/, "");
+  document.getElementById("sv-author").textContent = s.author;
+  document.getElementById("sv-img").src = s.img;
+  document.getElementById("sv-caption").textContent = s.caption || "";
+  document.getElementById("sv-del").style.display = (user && s.author === user.pseudo) ? "inline" : "none";
+  document.getElementById("story-viewer").style.display = "flex";
+
+  if (user && s.author !== user.pseudo) {
+    await fetch(`${clean}/stories/${id}/views/${user.pseudo}.json`, { method: "PUT", body: "true" });
+  }
+  refreshStoryMeta();
+}
+
+async function refreshStoryMeta() {
+  if (!activeStoryId) return;
+  const clean = DB_URL.replace(/\/$/, "");
+  const res = await fetch(`${clean}/stories/${activeStoryId}.json`);
+  const s = await res.json();
+  if (!s) return;
+  const views = s.views ? Object.keys(s.views) : new Array();
+  const reacts = s.reactions ? Object.entries(s.reactions) : new Array();
+  document.getElementById("sv-views").textContent = `👁️ ${views.length} vue(s)` + (views.length ? ` (${views.join(", ")})` : "");
+  document.getElementById("sv-react-list").textContent = reacts.map(([u, e]) => `${u}: ${e}`).join(" • ");
+}
+
+async function reactStory(emoji) {
+  if (!activeStoryId || !user) return;
+  const clean = DB_URL.replace(/\/$/, "");
+  await fetch(`${clean}/stories/${activeStoryId}/reactions/${user.pseudo}.json`, {
+    method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(emoji)
+  });
+  refreshStoryMeta();
+}
+
+async function deleteCurrentStory() {
+  if (!activeStoryId || !confirm("Supprimer cette story ?")) return;
+  const clean = DB_URL.replace(/\/$/, "");
+  await fetch(`${clean}/stories/${activeStoryId}.json`, { method: "DELETE" });
+  closeStory();
+  loadStories();
+}
+
+function closeStory() {
+  document.getElementById("story-viewer").style.display = "none";
+  activeStoryId = ""; activeStoryData = null;
+}
+
+
 function switchChannel(ch, btn) {
   currentChannel = ch; lastHash = ""; lastMsgCount = 0;
   document.getElementById("dm-banner").style.display = "none";

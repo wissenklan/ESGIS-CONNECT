@@ -92,11 +92,31 @@
     <button class="round-btn send" onclick="sendMessage()">➤</button>
   </div>
 
-  <div id="story-viewer" onclick="this.style.display='none'">
-    <div class="story-header"><strong id="sv-author">Membre</strong><span style="cursor:pointer; font-size:20px;">✕</span></div>
-    <img id="sv-img" src="">
-    <div id="sv-caption" style="text-align:center; padding:10px; font-size:15px;"></div>
+  <div id="story-viewer">
+    <div class="story-header">
+      <strong id="sv-author">Membre</strong>
+      <div style="display:flex; gap:12px; align-items:center;">
+        <span id="sv-del" style="cursor:pointer; font-size:16px; display:none;" onclick="deleteCurrentStory()">🗑️</span>
+        <span style="cursor:pointer; font-size:20px;" onclick="closeStory()">✕</span>
+      </div>
+    </div>
+    <img id="sv-img" src="" onclick="closeStory()">
+    <div class="story-footer">
+      <div id="sv-caption" style="text-align:center; font-size:14px;"></div>
+      <div class="story-reacts">
+        <span onclick="reactStory('❤️')">❤️</span>
+        <span onclick="reactStory('🔥')">🔥</span>
+        <span onclick="reactStory('😂')">😂</span>
+        <span onclick="reactStory('😮')">😮</span>
+        <span onclick="reactStory('👏')">👏</span>
+      </div>
+      <div class="story-meta-bar">
+        <span id="sv-views">👁️ 0 vues</span>
+        <span id="sv-react-list"></span>
+      </div>
+    </div>
   </div>
+
 
   <div id="profile-modal">
     <div class="prof-header">
