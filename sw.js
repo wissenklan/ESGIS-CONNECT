@@ -1,4 +1,4 @@
-const CACHE = "klan-connect-v22";
+const CACHE = "klan-connect-v23";
 const ASSETS = ["./", "./index.html", "./style.css", "./app.js", "./manifest.json", "./icon.png"];
 
 self.addEventListener("install", e => {
@@ -14,8 +14,5 @@ self.addEventListener("activate", e => {
 });
 
 self.addEventListener("fetch", e => {
-  if (e.request.method !== "GET" || e.request.url.includes("firebase")) return;
-  e.respondWith(
-    caches.match(e.request, { ignoreSearch: true }).then(cached => cached || fetch(e.request).catch(() => caches.match("./index.html")))
-  );
+  e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
 });
