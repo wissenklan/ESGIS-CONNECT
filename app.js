@@ -75,21 +75,37 @@ function updateOnlineStatus() {
 }
 
 async function joinChat() {
-  const p = document.getElementById("pseudo").value.trim().replace(/[.#$\[\]]/g, "");
-  const email = document.getElementById("email").value.trim().toLowerCase();
-  const phone = document.getElementById("phone").value.trim().replace(/\s+/g, "");
-  if (!p || (!email && !phone)) return alert("Entre ton pseudo ainsi que ton Gmail ou ton numéro !");
+  try {
+    const pEl = document.getElementById("pseudo");
+    const eEl = document.getElementById("email");
+    const phEl = document.getElementById("phone");
+    const p = pEl ? pEl.value.trim().replace(/[.#$\[\]]/g, "") : "";
+    const email = eEl ? eEl.value.trim().toLowerCase() : "";
+    const phone = phEl ? phEl.value.trim().replace(/\s+/g, "") : "";
 
-  user = {
-    pseudo: p, email: email, phone: phone,
-    filiere: document.getElementById("filiere").value,
-    campus: document.getElementById("campus").value,
-    avatar: tempAvatar
-  };
-  localStorage.setItem("esgis_user", JSON.stringify(user));
-  init();
-  registerDirectory();
+    if (!p || (!email && !phone)) {
+      alert("Entre ton pseudo ainsi que ton Gmail ou ton numéro !");
+      return;
+    }
+
+    user = {
+      pseudo: p,
+      email: email,
+      phone: phone,
+      filiere: document.getElementById("filiere").value,
+      campus: document.getElementById("campus").value,
+      avatar: tempAvatar || ""
+    };
+
+    localStorage.setItem("esgis_user", JSON.stringify(user));
+    document.getElementById("login-screen").style.display = "none";
+    init();
+    registerDirectory();
+  } catch (err) {
+    alert("Erreur : " + err.message);
+  }
 }
+
 
 async function registerDirectory() {
   if (!user || !navigator.onLine || DB_URL.includes("VOTRE_URL")) return;
