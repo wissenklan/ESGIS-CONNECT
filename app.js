@@ -358,21 +358,69 @@ const themes = new Array("bg-cyber", "bg-matrix", "bg-nebula", "bg-circuit", "bg
 const themeNames = new Array("Grille Cyber", "Matrice Hack", "Nébuleuse", "Circuits Néon", "Carbone");
 let themeIdx = parseInt(localStorage.getItem("esgis_theme") || "0", 10);
 
+function openBgModal() {
+  document.getElementById("bg-modal").style.display = "flex";
+  const savedDim = localStorage.getItem("esgis_bg_dim") || "65";
+  document.getElementById("bg-dim-slider").value = savedDim;
+  document.getElementById("dim-val").textContent = savedDim;
+}
+
 function applyTheme() {
   const box = document.getElementById("messages");
   if (!box) return;
+  const customBg = localStorage.getItem("esgis_custom_bg");
+  const dim = (parseInt(localStorage.getItem("esgis_bg_dim") || "65", 10) / 100).toFixed(2);
   themes.forEach(t => box.classList.remove(t));
-  box.classList.add(themes[themeIdx % themes.length]);
+
+  if (customBg) {
+    box.style.backgroundImage = `linear-gradient(rgba(11, 17, 32, ${dim}), rgba(11, 17, 32, ${dim})), url(${customBg})`;
+    box.style.backgroundSize = "cover";
+    box.style.backgroundPosition = "center";
+  } else {
+    box.style.backgroundImage = "";
+    box.style.backgroundSize = "";
+    box.style.backgroundPosition = "";
+    box.classList.add(themes[themeIdx % themes.length]);
+  }
 }
 
-function changeTheme() {
-  themeIdx = (themeIdx + 1) % themes.length;
+function setGalleryBg(inp) {
+  if (!inp.files[0]) return;
+  compressImage(inp.files[0], 1080, data => {
+    try {
+      localStorage.setItem("esgis_custom_bg", data);
+      applyTheme();
+      inp.value = "";
+      document.getElementById("bg-modal").style.display = "none";
+    } catch (e) {
+      alert("Photo trop volumineuse pour la mémoire locale.");
+    }
+  });
+}
+
+function updateBgDim(val) {
+  document.getElementById("dim-val").textContent = val;
+  localStorage.setItem("esgis_bg_dim", val);
+  applyTheme();
+}
+
+function selectPresetTheme(idx) {
+  localStorage.removeItem("esgis_custom_bg");
+  themeIdx = idx;
   localStorage.setItem("esgis_theme", themeIdx);
   applyTheme();
-  const btn = document.getElementById("theme-btn");
-  btn.textContent = "🎨 " + themeNames[themeIdx];
-  setTimeout(() => { btn.textContent = "🎨"; }, 1500);
+  document.getElementById("bg-modal").style.display = "none";
 }
+
+function resetChatBg() {
+  localStorage.removeItem("esgis_custom_bg");
+  localStorage.setItem("esgis_bg_dim", "65");
+  themeIdx = 0;
+  localStorage.setItem("esgis_theme", "0");
+  applyTheme();
+  document.getElementById("bg-modal").style.display = "none";
+}
+
 
 function toggleFullscreen() {
   const appEl = document.querySelector(".app");
