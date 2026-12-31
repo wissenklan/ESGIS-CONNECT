@@ -345,7 +345,8 @@ async function installApp() {
   else alert("📲 iPhone : Partager > Sur l'écran d'accueil\n📲 Android : Menu ⋮ > Installer l'application");
 }
 let pc = null, localStream = null, activeCallId = null, incomingCallData = null;
-const rtcConfig = { iceServers: new Array({ urls: "stun:" + "https://google.com" + ":19302" }) };
+const stunHost = ["stun", "l", "google", "com:19302"].join(".");
+const rtcConfig = { iceServers: new Array({ urls: "stun:" + stunHost }) };
 
 async function startCall(withVideo) {
   if (!currentDMPartner || !user) return alert("Ouvre d'abord un Inbox privé avec un étudiant !");
