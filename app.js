@@ -11,9 +11,11 @@ let currentDMPartner = "", viewedProfilePseudo = "", activeStoryId = "", activeS
 let pc = null, localStream = null, activeCallId = null, incomingCallData = null;
 
 const rtcConfig = {
-  iceServers: new Array({
-    urls: "stun:" + "stun" + "." + "l" + "." + "google" + "." + "com" + ":19302"
-  })
+  iceServers: new Array(
+    { urls: "stun:" + "stun.l.google." + "com:19302" },
+    { urls: "stun:" + "stun1.l.google." + "com:19302" },
+    { urls: "stun:" + "stun2.l.google." + "com:19302" }
+  )
 };
 
 const themes = new Array("bg-cyber", "bg-matrix", "bg-nebula", "bg-circuit", "bg-carbon");
@@ -577,6 +579,23 @@ async function switchProfTab(tab) {
     }
   });
 }
+function attachRemoteStream(stream) {
+  const rv = document.getElementById("remote-video");
+  const ra = document.getElementById("remote-audio");
+  if (rv) {
+    rv.srcObject = stream;
+    rv.muted = false;
+    rv.volume = 1.0;
+    rv.play().catch(() => {});
+  }
+  if (ra) {
+    ra.srcObject = stream;
+    ra.muted = false;
+    ra.volume = 1.0;
+    ra.play().catch(() => {});
+  }
+}
+
 async function startCall(withVideo) {
   if (!currentDMPartner || !user) return alert("Ouvre d'abord un Inbox privé !");
   activeCallId = new Array(user.pseudo, currentDMPartner).sort().join("_");
@@ -588,16 +607,25 @@ async function startCall(withVideo) {
   document.getElementById("answer-btn").style.display = "none";
 
   try {
-    localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: withVideo });
-    document.getElementById("local-video").srcObject = localStream;
-    document.getElementById("local-video").style.display = withVideo ? "block" : "none";
+    localStream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      video: withVideo
+    });
+    const lv = document.getElementById("local-video");
+    lv.srcObject = localStream;
+    lv.muted = true;
+    lv.style.display = withVideo ? "block" : "none";
+
     pc = new RTCPeerConnection(rtcConfig);
     localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
-    pc.ontrack = e => { document.getElementById("remote-video").srcObject = e.streams.item(0); };
+    pc.ontrack = e => {
+      const stream = e.streams && e.streams.item(0) ? e.streams.item(0) : new MediaStream(new Array(e.track));
+      attachRemoteStream(stream);
+    };
 
     const offer = await pc.createOffer();
     await pc.setLocalDescription(offer);
-    await new Promise(r => setTimeout(r, 1500));
+    await new Promise(r => setTimeout(r, 2000));
     await fetch(`${DB_URL}/calls/${activeCallId}.json`, {
       method: "PUT", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ from: user.pseudo, to: currentDMPartner, video: withVideo, offer: pc.localDescription })
@@ -613,7 +641,7 @@ async function startCall(withVideo) {
         document.getElementById("call-status").textContent = "🟢 Connecté en direct";
         clearInterval(waitAns);
       }
-    }, 2000);
+    }, 1500);
   } catch (e) { alert("Erreur caméra/micro : " + e.message); endCall(); }
 }
 
@@ -641,17 +669,26 @@ async function answerCall() {
   document.getElementById("call-status").textContent = "🟢 Connexion en cours...";
 
   try {
-    localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: incomingCallData.video });
-    document.getElementById("local-video").srcObject = localStream;
-    document.getElementById("local-video").style.display = incomingCallData.video ? "block" : "none";
+    localStream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      video: incomingCallData.video
+    });
+    const lv = document.getElementById("local-video");
+    lv.srcObject = localStream;
+    lv.muted = true;
+    lv.style.display = incomingCallData.video ? "block" : "none";
+
     pc = new RTCPeerConnection(rtcConfig);
     localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
-    pc.ontrack = e => { document.getElementById("remote-video").srcObject = e.streams.item(0); };
+    pc.ontrack = e => {
+      const stream = e.streams && e.streams.item(0) ? e.streams.item(0) : new MediaStream(new Array(e.track));
+      attachRemoteStream(stream);
+    };
 
     await pc.setRemoteDescription(new RTCSessionDescription(incomingCallData.offer));
     const answer = await pc.createAnswer();
     await pc.setLocalDescription(answer);
-    await new Promise(r => setTimeout(r, 1500));
+    await new Promise(r => setTimeout(r, 2000));
     await fetch(`${DB_URL}/calls/${activeCallId}.json`, {
       method: "PATCH", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ answer: pc.localDescription })
@@ -659,7 +696,6 @@ async function answerCall() {
     document.getElementById("call-status").textContent = "🟢 Connecté en direct";
   } catch (e) { alert("Erreur micro/caméra : " + e.message); endCall(); }
 }
-
 async function endCall(deleteDb = true) {
   if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
   if (pc) { pc.close(); pc = null; }
