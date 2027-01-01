@@ -38,12 +38,10 @@
       <option value="Kodjoviakopé">Campus Kodjoviakopé</option>
       <option value="Avédji">Campus Avédji</option>
     </select>
-    <button type="button" id="join-btn" class="btn-primary">Rejoindre KLAN-CONNECT 🚀</button>
-
+    <button type="button" class="btn-primary" onclick="joinChat()">Rejoindre KLAN-CONNECT 🚀</button>
   </div>
 
   <div id="offline-bar">📡 Mode Hors Ligne : lecture du cache & file d'attente activée</div>
-
   <header>
     <div class="brand">
       <h2>⚡ KLAN-CONNECT</h2>
@@ -74,7 +72,7 @@
   </div>
 
   <div id="dm-banner">
-    <span id="dm-title">Discussion privée</span>
+    <span id="dm-title" style="cursor:pointer; text-decoration:underline;" onclick="openUserProfile(currentDMPartner)">Discussion privée</span>
     <div class="call-btns">
       <button class="call-icon" onclick="startCall(false)" title="Appel Audio">📞</button>
       <button class="call-icon" onclick="startCall(true)" title="Appel Vidéo">📹</button>
@@ -173,14 +171,6 @@
     </div>
   </div>
 </div>
-  <div id="dm-banner">
-    <span id="dm-title" style="cursor:pointer; text-decoration:underline;" onclick="openUserProfile(currentDMPartner)">Discussion privée</span>
-    <div class="call-btns">
-      <button class="call-icon" onclick="startCall(false)" title="Appel Audio">📞</button>
-      <button class="call-icon" onclick="startCall(true)" title="Appel Vidéo">📹</button>
-      <span style="cursor:pointer; font-weight:bold; margin-left:6px;" onclick="switchChannel('general', document.querySelector('.ch-btn'))">✕</span>
-    </div>
-  </div>
 <script src="app.js"></script>
 </body>
 </html>

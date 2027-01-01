@@ -38,6 +38,7 @@ function compressImage(file, maxSize, callback) {
   };
   reader.readAsDataURL(file);
 }
+
 function previewAvatar(inp) {
   if (!inp.files || !inp.files.item(0)) return;
   compressImage(inp.files.item(0), 140, data => {
@@ -185,6 +186,7 @@ async function loadStories() {
     renderStories(data);
   } catch (e) {}
 }
+
 async function openStory(id, s) {
   activeStoryId = id; activeStoryData = s;
   document.getElementById("sv-author").textContent = s.author;
@@ -227,7 +229,6 @@ function closeStory() {
   document.getElementById("story-viewer").style.display = "none";
   activeStoryId = ""; activeStoryData = null;
 }
-
 function switchChannel(ch, btn) {
   currentChannel = ch; lastHash = ""; lastMsgCount = 0; currentDMPartner = "";
   document.getElementById("dm-banner").style.display = "none";
@@ -277,6 +278,7 @@ async function loadMessages() {
     renderMessageList(entries);
   } catch (e) {}
 }
+
 function renderMessageList(entries) {
   const box = document.getElementById("messages");
   box.innerHTML = "";
@@ -380,6 +382,7 @@ async function syncOfflineMessages() {
   }
   lastHash = ""; loadMessages();
 }
+
 async function editMessage(id, oldText) {
   const n = prompt("Modifier :", oldText);
   if (!n || !n.trim() || n.trim() === oldText) return;
@@ -418,7 +421,6 @@ async function toggleVoice() {
     isRecording = false; btn.classList.remove("recording"); btn.textContent = "🎤";
   }
 }
-
 function openContacts(btn) {
   currentChannel = "contacts_view"; lastHash = "contacts";
   document.getElementById("dm-banner").style.display = "none";
@@ -488,7 +490,6 @@ function saveCallLog(partner, typeLabel) {
   logs.unshift({ partner, type: typeLabel, date: dateStr });
   localStorage.setItem("esgis_call_logs", JSON.stringify(logs.slice(0, 50)));
 }
-
 async function openUserProfile(targetPseudo) {
   if (!targetPseudo) return;
   viewedProfilePseudo = targetPseudo;
@@ -576,11 +577,12 @@ async function switchProfTab(tab) {
     }
   });
 }
-
 async function startCall(withVideo) {
   if (!currentDMPartner || !user) return alert("Ouvre d'abord un Inbox privé !");
   activeCallId = new Array(user.pseudo, currentDMPartner).sort().join("_");
-  saveCallLog(currentDMPartner, withVideo ? "📹 Appel vidéo sortant" : "📞 Appel audio sortant");  document.getElementById("call-screen").style.display = "flex";
+  saveCallLog(currentDMPartner, withVideo ? "📹 Appel vidéo sortant" : "📞 Appel audio sortant");
+
+  document.getElementById("call-screen").style.display = "flex";
   document.getElementById("call-partner").textContent = currentDMPartner;
   document.getElementById("call-status").textContent = withVideo ? "📹 Appel vidéo..." : "📞 Appel audio...";
   document.getElementById("answer-btn").style.display = "none";
@@ -667,6 +669,7 @@ async function endCall(deleteDb = true) {
   }
   activeCallId = null; incomingCallData = null;
 }
+
 function openBgModal() {
   document.getElementById("bg-modal").style.display = "flex";
   const savedDim = localStorage.getItem("esgis_bg_dim") || "65";
@@ -738,4 +741,3 @@ async function installApp() {
 }
 
 init();
-

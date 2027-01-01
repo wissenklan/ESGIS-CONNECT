@@ -2,6 +2,7 @@
   "id": "klan-connect-pwa",
   "name": "KLAN-CONNECT",
   "short_name": "KLAN-CONNECT",
+  "description": "Messagerie, appels audio/vidéo et partage en temps réel KLAN-CONNECT",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
